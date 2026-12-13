@@ -5,6 +5,7 @@ import '../legal/terms.dart';
 import '../security/biometric_unlock.dart';
 import '../security/clipboard_guard.dart';
 import '../security/password_generator.dart';
+import '../session/unlock_timer_settings.dart';
 import '../session/vault_session.dart';
 import '../storage/backup_files.dart';
 import 'external_ui_guard.dart';
@@ -25,6 +26,7 @@ class AppScope extends InheritedNotifier<VaultSession> {
     required this.terms,
     required this.qrBackup,
     required this.qrScanner,
+    required this.unlockTimer,
     required super.child,
   }) : super(notifier: session);
 
@@ -37,11 +39,12 @@ class AppScope extends InheritedNotifier<VaultSession> {
   final TermsAcceptance terms;
   final QrBackupService qrBackup;
   final QrScannerFactory qrScanner;
+  final UnlockTimerSettings unlockTimer;
 
   /// Ejecuta una pantalla del sistema (huella, selector de archivos) sin
   /// que el paso a segundo plano bloquee la bóveda.
   Future<T> runExternal<T>(Future<T> Function() action) =>
-      externalUi.run(action, lock: session.lock);
+      externalUi.run(action, lock: session.lockOnLeave);
 
   VaultSession get session => notifier!;
 

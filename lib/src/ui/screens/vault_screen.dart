@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../model/vault_entry.dart';
+import '../../session/unlock_timer_settings.dart';
 import '../../session/vault_session.dart';
 import '../app_scope.dart';
 import '../vault_actions.dart';
@@ -174,6 +177,12 @@ class _VaultScreenState extends State<VaultScreen> {
       appBar: AppBar(
         title: const Text('Keyden'),
         actions: [
+          // Se redibuja también si cambia la duración en Ajustes.
+          ListenableBuilder(
+            listenable: scope.unlockTimer,
+            builder: (_, _) =>
+                _KeepUnlockedButton(duration: scope.unlockTimer.duration),
+          ),
           IconButton(
             tooltip: 'Generador de contraseñas',
             icon: const Icon(Icons.password),
@@ -313,6 +322,93 @@ class _EntryTile extends StatelessWidget {
               onPressed: () => copySecret(context, copyValue, what: copied),
             ),
       onTap: onTap,
+    );
+  }
+}
+
+/// Cronómetro de la barra: lo tocás y durante el tiempo elegido en Ajustes
+/// podés salir de la app y volver sin huella ni contraseña. Mientras corre
+/// muestra lo que queda; tocarlo de nuevo vuelve al bloqueo normal.
+class _KeepUnlockedButton extends StatefulWidget {
+  const _KeepUnlockedButton({required this.duration});
+
+  /// Duración elegida en Ajustes.
+  final Duration duration;
+
+  @override
+  State<_KeepUnlockedButton> createState() => _KeepUnlockedButtonState();
+}
+
+class _KeepUnlockedButtonState extends State<_KeepUnlockedButton> {
+  Timer? _tick;
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  /// Redibuja cada segundo mientras el cronómetro corre.
+  void _syncTicker(bool active) {
+    if (active && _tick == null) {
+      _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (mounted) setState(() {});
+      });
+    } else if (!active && _tick != null) {
+      _tick!.cancel();
+      _tick = null;
+    }
+  }
+
+  static String _format(Duration d) {
+    // Se redondea hacia arriba: «0:00» solo cuando terminó.
+    final seconds = (d.inMilliseconds / 1000).ceil();
+    final m = seconds ~/ 60, s = seconds % 60;
+    return '$m:${s.toString().padLeft(2, '0')}';
+  }
+
+  void _toggle(AppScope scope) {
+    final session = scope.session;
+    if (session.keepUnlockedActive) {
+      session.stopKeepUnlocked();
+      showMessage(context, 'Volvió el bloqueo normal.');
+      return;
+    }
+    final duration = widget.duration;
+    session.keepUnlockedFor(duration);
+    showMessage(
+      context,
+      'Desbloqueada por ${UnlockTimerSettings.label(duration)}: podés salir '
+      'y volver sin huella ni contraseña.',
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = AppScope.of(context);
+    final active = scope.session.keepUnlockedActive;
+    _syncTicker(active);
+    if (!active) {
+      return IconButton(
+        tooltip:
+            'Desbloquear por ${UnlockTimerSettings.label(widget.duration)}',
+        icon: const Icon(Icons.timer_outlined),
+        onPressed: () => _toggle(scope),
+      );
+    }
+    final left = _format(scope.session.keepUnlockedRemaining);
+    return Tooltip(
+      message:
+          'Desbloqueada: quedan $left. Tocá para volver al bloqueo normal.',
+      child: TextButton.icon(
+        key: const ValueKey('keep-unlocked-active'),
+        onPressed: () => _toggle(scope),
+        icon: const Icon(Icons.timer),
+        label: Text(
+          left,
+          style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
+        ),
+      ),
     );
   }
 }

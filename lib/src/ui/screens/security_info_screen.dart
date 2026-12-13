@@ -97,6 +97,11 @@ class SecurityInfoScreen extends StatelessWidget {
                         'maestra que tenías al hacerla.',
                     'Con la huella activada, quien conozca el patrón o PIN '
                         'del teléfono también puede abrir Keyden.',
+                    'Mientras corre el cronómetro de desbloqueo, quien '
+                        'tenga tu teléfono desbloqueado puede abrir Keyden '
+                        'sin huella ni contraseña. Al terminar vuelve el '
+                        'bloqueo normal; si Android cierra la app antes, se '
+                        'pide desbloquear igual.',
                     'Si cambian las huellas o el bloqueo de pantalla, '
                         'Android anula la llave y hay que usar la contraseña '
                         'maestra.',

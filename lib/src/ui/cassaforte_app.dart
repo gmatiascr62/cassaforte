@@ -8,6 +8,7 @@ import '../legal/terms.dart';
 import '../security/biometric_unlock.dart';
 import '../security/clipboard_guard.dart';
 import '../security/password_generator.dart';
+import '../session/unlock_timer_settings.dart';
 import '../session/vault_session.dart';
 import '../storage/backup_files.dart';
 import 'app_scope.dart';
@@ -28,9 +29,11 @@ class CassaforteApp extends StatefulWidget {
     QrBackupService? qrBackup,
     QrScannerFactory? qrScanner,
     PasswordGenerator? generator,
+    UnlockTimerSettings? unlockTimer,
   }) : _generator = generator,
        _qrBackup = qrBackup,
-       _qrScanner = qrScanner;
+       _qrScanner = qrScanner,
+       _unlockTimer = unlockTimer;
 
   final VaultSession session;
   final ClipboardGuard clipboard;
@@ -40,6 +43,7 @@ class CassaforteApp extends StatefulWidget {
   final PasswordGenerator? _generator;
   final QrBackupService? _qrBackup;
   final QrScannerFactory? _qrScanner;
+  final UnlockTimerSettings? _unlockTimer;
 
   @override
   State<CassaforteApp> createState() => _CassaforteAppState();
@@ -53,7 +57,10 @@ class _CassaforteAppState extends State<CassaforteApp> {
   final _externalUi = ExternalUiGuard();
   final _pending = PendingPrompts();
   late final QrBackupService _qrBackup = widget._qrBackup ?? QrBackupService();
+  late final UnlockTimerSettings _unlockTimer =
+      widget._unlockTimer ?? UnlockTimerSettings();
   late VaultStatus _lastStatus = widget.session.status;
+  bool _keepWasActive = false;
 
   @override
   void initState() {
@@ -63,18 +70,37 @@ class _CassaforteAppState extends State<CassaforteApp> {
       // Bloquea en cuanto la aplicación deja de estar visible.
       onHide: _lockIfLeft,
       onPause: _lockIfLeft,
-      onResume: () => unawaited(widget.clipboard.onAppResumed()),
+      onResume: _onResume,
     );
   }
 
   void _lockIfLeft() {
     // Durante el diálogo de huella o el selector de archivos, ver
-    // [ExternalUiGuard].
-    if (!_externalUi.active) widget.session.lock();
+    // [ExternalUiGuard]. Con el cronómetro activo tampoco se bloquea.
+    if (!_externalUi.active) widget.session.lockOnLeave();
+  }
+
+  void _onResume() {
+    unawaited(widget.clipboard.onAppResumed());
+    // El cronómetro venció mientras estaba fuera (Android pudo congelar la
+    // aplicación y su temporizador no llegó a correr): se bloquea.
+    if (widget.session.expireKeepUnlockedIfDue()) widget.session.lock();
   }
 
   void _onSessionChanged() {
     final status = widget.session.status;
+    // Terminó el cronómetro: si la aplicación está fuera de la vista, vuelve
+    // el bloqueo normal en el acto. Si se está usando, se bloqueará al salir.
+    final keep = widget.session.keepUnlockedUntil != null;
+    if (_keepWasActive && !keep && status == VaultStatus.unlocked) {
+      final state = WidgetsBinding.instance.lifecycleState;
+      if (state != AppLifecycleState.resumed && !_externalUi.active) {
+        _keepWasActive = false;
+        widget.session.lock();
+        return;
+      }
+    }
+    _keepWasActive = keep;
     if (_lastStatus == VaultStatus.needsSetup &&
         status != VaultStatus.needsSetup) {
       // Bóveda creada o recuperada: se cierran las pantallas de recuperación.
@@ -120,6 +146,7 @@ class _CassaforteAppState extends State<CassaforteApp> {
       terms: widget.terms,
       qrBackup: _qrBackup,
       qrScanner: widget._qrScanner ?? CameraQrScanner.new,
+      unlockTimer: _unlockTimer,
       child: MaterialApp(
         navigatorKey: _navigatorKey,
         title: 'Keyden',

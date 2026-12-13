@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../security/biometric_unlock.dart';
+import '../../session/unlock_timer_settings.dart';
 import '../app_scope.dart';
 import '../vault_actions.dart';
 import '../widgets/common.dart';
@@ -57,6 +58,38 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (mounted) setState(() => _working = false);
   }
 
+  Future<void> _chooseTimer() async {
+    final settings = AppScope.read(context).unlockTimer;
+    final chosen = await showDialog<Duration>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('Cronómetro de desbloqueo'),
+        children: [
+          RadioGroup<Duration>(
+            groupValue: settings.duration,
+            onChanged: (d) => Navigator.of(context).pop(d),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final d in UnlockTimerSettings.options)
+                  RadioListTile<Duration>(
+                    value: d,
+                    title: Text(UnlockTimerSettings.label(d)),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+    if (chosen == null || chosen == settings.duration) return;
+    try {
+      await settings.setDuration(chosen);
+    } catch (_) {
+      if (mounted) showMessage(context, 'No se pudo guardar el ajuste.');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final availability = _availability;
@@ -88,6 +121,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     onChanged: _working || (!available && !_enabled)
                         ? null
                         : _toggle,
+                  ),
+                  ListenableBuilder(
+                    listenable: AppScope.of(context).unlockTimer,
+                    builder: (context, _) => ListTile(
+                      leading: const Icon(Icons.timer_outlined),
+                      title: const Text('Cronómetro de desbloqueo'),
+                      subtitle: Text(
+                        '${UnlockTimerSettings.label(AppScope.of(context).unlockTimer.duration)}. '
+                        'Al tocar el cronómetro de la pantalla principal, '
+                        'durante ese tiempo podés salir y volver sin huella '
+                        'ni contraseña.',
+                      ),
+                      isThreeLine: true,
+                      onTap: _chooseTimer,
+                    ),
                   ),
                   const Divider(),
                   const _Header('Copias de seguridad'),

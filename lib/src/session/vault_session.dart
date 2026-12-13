@@ -38,7 +38,8 @@ class VaultAlreadyExistsException implements Exception {
 }
 
 /// Gestiona el estado de la bóveda: creación, desbloqueo, bloqueo,
-/// modificaciones y bloqueo automático por inactividad.
+/// modificaciones, bloqueo automático por inactividad y el cronómetro de
+/// desbloqueo ([keepUnlockedFor]).
 ///
 /// La clave derivada solo existe en memoria mientras la sesión está
 /// desbloqueada. Cada bloqueo incrementa [_epoch]; las operaciones asíncronas
@@ -50,9 +51,11 @@ class VaultSession extends ChangeNotifier {
     VaultCipher? cipher,
     KdfParams Function()? newKdfParams,
     this.autoLockAfter = defaultAutoLock,
+    DateTime Function()? now,
   }) : _store = store,
        _cipher = cipher ?? VaultCipher(),
-       _newKdfParams = newKdfParams ?? KdfParams.generate;
+       _newKdfParams = newKdfParams ?? KdfParams.generate,
+       _now = now ?? DateTime.now;
 
   static const Duration defaultAutoLock = Duration(minutes: 2);
 
@@ -71,6 +74,11 @@ class VaultSession extends ChangeNotifier {
   KdfParams? _kdf;
   List<VaultEntry> _entries = const [];
   Timer? _idleTimer;
+  final DateTime Function() _now;
+
+  /// Fin del cronómetro de desbloqueo (ver [keepUnlockedFor]).
+  DateTime? _keepUntil;
+  Timer? _keepTimer;
   Future<void> _queue = Future.value();
   bool _disposed = false;
 
@@ -428,9 +436,79 @@ class VaultSession extends ChangeNotifier {
     return diff == 0;
   }
 
-  /// Bloquea la sesión inmediatamente y borra la clave de la memoria.
+  /// Cronómetro de desbloqueo: durante [duration] salir de la aplicación no
+  /// la bloquea ([lockOnLeave] no hace nada) ni se bloquea por inactividad,
+  /// así se puede entrar y salir sin pedir la huella ni la contraseña.
+  /// Al terminar vuelve el bloqueo normal: si se está usando la aplicación,
+  /// se bloquea al salir (o por inactividad).
+  ///
+  /// La clave sigue solo en memoria: si Android cierra el proceso, se pide
+  /// desbloquear igual.
+  void keepUnlockedFor(Duration duration) {
+    if (_status != VaultStatus.unlocked) throw const VaultLockedException();
+    _keepTimer?.cancel();
+    _idleTimer?.cancel();
+    _idleTimer = null;
+    _keepUntil = _now().add(duration);
+    _keepTimer = Timer(duration, stopKeepUnlocked);
+    _notify();
+  }
+
+  /// Momento en que termina el cronómetro, o `null` si no está activo.
+  /// Puede estar en el pasado si Android tuvo la aplicación congelada en
+  /// segundo plano y el temporizador todavía no se ejecutó: ver
+  /// [expireKeepUnlockedIfDue].
+  DateTime? get keepUnlockedUntil => _keepUntil;
+
+  /// El cronómetro está activo y no venció.
+  bool get keepUnlockedActive {
+    final until = _keepUntil;
+    return _status == VaultStatus.unlocked &&
+        until != null &&
+        _now().isBefore(until);
+  }
+
+  /// Tiempo que le queda al cronómetro (cero si no está activo).
+  Duration get keepUnlockedRemaining {
+    final until = _keepUntil;
+    if (!keepUnlockedActive || until == null) return Duration.zero;
+    return until.difference(_now());
+  }
+
+  /// Termina el cronómetro y vuelve el bloqueo normal (sin bloquear ahora).
+  void stopKeepUnlocked() {
+    if (_keepUntil == null) return;
+    _clearKeepUnlocked();
+    _restartIdleTimer();
+    _notify();
+  }
+
+  /// Si el cronómetro venció (p. ej., mientras Android tenía la aplicación
+  /// congelada y su temporizador no corría), lo termina y devuelve `true`.
+  bool expireKeepUnlockedIfDue() {
+    final until = _keepUntil;
+    if (until == null || _now().isBefore(until)) return false;
+    stopKeepUnlocked();
+    return true;
+  }
+
+  /// Bloqueo al salir de la aplicación, salvo con el cronómetro activo.
+  void lockOnLeave() {
+    if (keepUnlockedActive) return;
+    lock();
+  }
+
+  void _clearKeepUnlocked() {
+    _keepTimer?.cancel();
+    _keepTimer = null;
+    _keepUntil = null;
+  }
+
+  /// Bloquea la sesión inmediatamente y borra la clave de la memoria. También
+  /// termina el cronómetro de desbloqueo.
   void lock() {
     _epoch++;
+    _clearKeepUnlocked();
     _idleTimer?.cancel();
     _idleTimer = null;
     _wipe(_key);
@@ -502,7 +580,9 @@ class VaultSession extends ChangeNotifier {
 
   void _restartIdleTimer() {
     _idleTimer?.cancel();
-    _idleTimer = Timer(autoLockAfter, lock);
+    // Con el cronómetro activo no hay bloqueo por inactividad; vuelve al
+    // terminar.
+    _idleTimer = _keepUntil == null ? Timer(autoLockAfter, lock) : null;
   }
 
   static List<VaultEntry> _sorted(List<VaultEntry> list) {
