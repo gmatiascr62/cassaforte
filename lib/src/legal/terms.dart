@@ -5,8 +5,8 @@ import '../storage/vault_store.dart';
 
 /// Versión de los términos. Si cambia el texto de forma relevante, se sube
 /// el número y la aplicación vuelve a pedir la aceptación.
-const int termsVersion = 1;
-const String termsDate = '6 de octubre de 2026';
+const int termsVersion = 2;
+const String termsDate = '20 de diciembre de 2026';
 
 class TermsSection {
   const TermsSection(this.title, this.paragraphs);
@@ -84,7 +84,15 @@ const List<TermsSection> termsOfUse = [
         'bóveda, a la contraseña maestra ni a las copias de seguridad del '
         'usuario.',
   ]),
-  TermsSection('8. Cambios y fin del servicio', [
+  TermsSection('8. Copias exportadas y contacto', [
+    'Las copias PDF con códigos QR contienen datos cifrados. Quien tenga '
+        'el archivo y la contraseña correspondiente podría recuperar su '
+        'contenido. Al guardar, imprimir o compartir las copias mediante '
+        'otros servicios, el usuario debe protegerlas.',
+    'Política de privacidad: https://github.com/gmatiascr62/cassaforte/blob/main/docs/PRIVACY.md. '
+        'Contacto: gmatiascr62@gmail.com.',
+  ]),
+  TermsSection('9. Cambios y fin del servicio', [
     'La aplicación puede modificarse, dejar de actualizarse o dejar de '
         'distribuirse en cualquier momento. Estos términos pueden '
         'actualizarse; cuando cambien, la aplicación pedirá aceptarlos de '
@@ -93,7 +101,7 @@ const List<TermsSection> termsOfUse = [
 ];
 
 /// Fecha de la versión vigente, en inglés.
-const String termsDateEn = 'October 6, 2026';
+const String termsDateEn = 'December 20, 2026';
 
 /// Términos de uso en inglés: traducción fiel de [termsOfUse] (misma
 /// versión).
@@ -163,7 +171,15 @@ const List<TermsSection> termsOfUseEn = [
         'usage data. The developer has no access to the user\'s vault, master '
         'password or backups.',
   ]),
-  TermsSection('8. Changes and end of service', [
+  TermsSection('8. Exported backups and contact', [
+    'PDF backups with QR codes contain encrypted data. Anyone who has '
+        'the file and corresponding password may restore its contents. '
+        'Users should protect backups when saving, printing or sharing '
+        'them through other services.',
+    'Privacy policy: https://github.com/gmatiascr62/cassaforte/blob/main/docs/PRIVACY.md. '
+        'Contact: gmatiascr62@gmail.com.',
+  ]),
+  TermsSection('9. Changes and end of service', [
     'The app may be changed, stop being updated or stop being distributed '
         'at any time. These terms may be updated; when they change, the app '
         'will ask you to accept them again to keep using it.',
