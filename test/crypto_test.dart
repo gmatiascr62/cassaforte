@@ -81,6 +81,25 @@ void main() {
       expect(params.isValid, isTrue);
       expect(KdfParams.generate().salt, isNot(params.salt));
     });
+
+    test('rechaza parámetros que agotarían la memoria o el tiempo', () {
+      KdfParams p({int memory = 65536, int iterations = 3, int lanes = 4}) =>
+          KdfParams.generate(
+            memoryKiB: memory,
+            iterations: iterations,
+            parallelism: lanes,
+          );
+      // Lo que crea la app y el máximo permitido.
+      expect(p().isValid, isTrue);
+      expect(p(memory: 256 * 1024, iterations: 10, lanes: 8).isValid, isTrue);
+      // Una copia manipulada que pida 1 GiB, 64 pasadas o 16 carriles.
+      expect(p(memory: 1024 * 1024).isValid, isFalse);
+      expect(p(memory: 256 * 1024 + 1).isValid, isFalse);
+      expect(p(iterations: 64).isValid, isFalse);
+      expect(p(iterations: 11).isValid, isFalse);
+      expect(p(lanes: 16).isValid, isFalse);
+      expect(p(iterations: 0).isValid, isFalse);
+    });
   });
 
   group('VaultCipher', () {

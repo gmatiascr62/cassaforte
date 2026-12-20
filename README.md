@@ -111,7 +111,7 @@ flutter analyze
 flutter test
 ```
 
-Las pruebas (132) cubren:
+Las pruebas (133) cubren:
 
 - **Cifrado:** vector oficial de Argon2id (RFC 9106 §5.3), vector de AES-256-GCM, ida y vuelta, nonce distinto en cada cifrado, ausencia de texto en claro, clave incorrecta, alteración de cada byte del texto cifrado, del nonce y de los parámetros de la cabecera, formatos no válidos.
 - **Persistencia:** crear, guardar, editar, eliminar y reabrir desde disco; no sobrescribir una bóveda existente; escritura atómica cuando falla la escritura y con temporales huérfanos; un guardado fallido no altera el estado.
@@ -140,7 +140,7 @@ Formato (versión 1):
 4. Cada fragmento va en un QR en **modo alfanumérico con Base45** (RFC 9285), que transporta datos binarios casi sin desperdicio. Usa **corrección de errores M** y como máximo **versión 20**, que impresa en 6 por hoja A4 tiene módulos de unos 0,75 mm. Cien cuentas típicas ocupan **unos 12 QR en 2 hojas**.
 5. **Cada QR se verifica antes de ponerlo en el PDF:** se dibuja a 3, 4, 5 y 6 píxeles por módulo y se lee con el detector de ZXing. Si falla, se genera otra variante (los datos del fragmento se mezclan con XOR con una secuencia derivada de la variante, lo que produce otro dibujo). Esto es necesario: en las pruebas, ZXing (tanto el port en Dart como la biblioteca original en Java) no encontraba alrededor del 2 % de los QR con datos aleatorios, aunque estuvieran dibujados perfectos. ZXing-C++ sí los leía, así que el problema era del detector y no del QR.
 6. Al leer, los fragmentos se juntan en cualquier orden. Se rechazan los de otra copia, los dañados y los que contradicen a uno ya leído. Al final se comprueba que el SHA-256 de lo reconstruido coincide con el identificador **antes** de pedir la contraseña, y después GCM verifica todo.
-7. Límites contra archivos maliciosos: PDF ≤ 30 MB y ≤ 100 hojas; copia cifrada ≤ 1 MiB; datos descomprimidos ≤ 16 MiB; ≤ 2000 fragmentos; parámetros de Argon2id acotados.
+7. Límites contra archivos maliciosos: PDF ≤ 30 MB y ≤ 100 hojas; copia cifrada ≤ 1 MiB; datos descomprimidos ≤ 16 MiB; ≤ 2000 fragmentos; parámetros de Argon2id acotados (como máximo 256 MiB, 10 pasadas y 8 carriles; la app usa 64 MiB, 3 y 4), para que una copia manipulada no pueda agotar la memoria o el tiempo del teléfono.
 
 La lectura de QR (desde el PDF y desde la cámara) se hace en Dart con `zxing2`, en otro isolate y sin conexión. Las hojas del PDF se rasterizan con el renderizador de Android (`PdfRenderer`, vía `printing`) a 200 ppp; si faltan códigos se vuelven a leer a 300 y 150 ppp. En cada hoja se busca primero en la posición conocida de cada QR (también como «código puro»). Si falta alguno, también se busca en toda la hoja (para PDF escaneados de papel).
 

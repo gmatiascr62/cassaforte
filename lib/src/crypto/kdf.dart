@@ -32,12 +32,15 @@ class KdfParams {
   /// Longitud de la clave derivada en bytes (AES-256).
   static const int keyLength = 32;
 
-  // Límites para rechazar cabeceras manipuladas que intenten agotar memoria o
-  // tiempo antes incluso de comprobar la autenticación.
+  // Límites para rechazar cabeceras manipuladas (p. ej., en una copia
+  // recibida) que intenten agotar la memoria o el tiempo del teléfono antes
+  // incluso de comprobar la autenticación. La app siempre usa los valores
+  // por defecto (64 MiB, 3 pasadas, 4 carriles), así que todo lo que creó
+  // queda muy dentro de estos límites; a lo sumo cuesta ~13 veces lo normal.
   static const int minMemoryKiB = 8;
-  static const int maxMemoryKiB = 1024 * 1024;
-  static const int maxIterations = 64;
-  static const int maxParallelism = 16;
+  static const int maxMemoryKiB = 256 * 1024;
+  static const int maxIterations = 10;
+  static const int maxParallelism = 8;
 
   final int memoryKiB;
   final int iterations;
