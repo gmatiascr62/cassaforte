@@ -31,9 +31,11 @@ class BiometricInvalidatedException implements Exception {
 }
 
 /// Cualquier otro fallo (demasiados intentos, error del sistema…).
+/// [message] es el motivo que da Android (ya en el idioma del teléfono), o
+/// `null` si no hay uno para mostrar.
 class BiometricFailedException implements Exception {
-  const BiometricFailedException(this.message);
-  final String message;
+  const BiometricFailedException([this.message]);
+  final String? message;
   @override
   String toString() => 'BiometricFailedException: $message';
 }
@@ -89,7 +91,7 @@ class MethodChannelBiometricPlatform implements BiometricPlatform {
     final iv = result?['iv'];
     final data = result?['data'];
     if (iv is! Uint8List || data is! Uint8List) {
-      throw const BiometricFailedException('Respuesta no válida');
+      throw const BiometricFailedException();
     }
     return WrappedKey(iv: iv, data: data);
   });
@@ -101,7 +103,7 @@ class MethodChannelBiometricPlatform implements BiometricPlatform {
       'data': wrapped.data,
     });
     if (key == null) {
-      throw const BiometricFailedException('Respuesta no válida');
+      throw const BiometricFailedException();
     }
     return key;
   });
@@ -125,10 +127,10 @@ class MethodChannelBiometricPlatform implements BiometricPlatform {
         case 'invalidated':
           throw const BiometricInvalidatedException();
         default:
-          throw BiometricFailedException(e.message ?? e.code);
+          throw BiometricFailedException(e.message);
       }
     } on MissingPluginException {
-      throw const BiometricFailedException('No disponible');
+      throw const BiometricFailedException();
     }
   }
 }

@@ -17,12 +17,14 @@ VaultSession newSession(
   VaultStore store, {
   ControlledKdf? kdf,
   Duration autoLock = const Duration(minutes: 5),
+  DateTime Function()? now,
 }) {
   return VaultSession(
     store: store,
     cipher: VaultCipher(keyDerivation: kdf ?? ControlledKdf()),
     newKdfParams: fastKdfParams,
     autoLockAfter: autoLock,
+    now: now,
   );
 }
 
@@ -339,6 +341,118 @@ void main() {
       expect(session.status, VaultStatus.locked);
       expect(session.entries, isEmpty);
     });
+  });
+
+  group('Cronómetro de desbloqueo', () {
+    late MemoryVaultStore store;
+    late ControlledKdf kdf;
+
+    setUp(() async {
+      store = MemoryVaultStore();
+      kdf = ControlledKdf();
+      final session = newSession(store, kdf: kdf);
+      await session.initialize();
+      await session.create(master);
+      session.dispose();
+    });
+
+    test(
+      'se puede salir sin bloquear y al terminar vuelve el bloqueo',
+      () async {
+        final session = newSession(store, kdf: kdf);
+        await session.initialize();
+        await session.unlock(master);
+
+        session.keepUnlockedFor(const Duration(milliseconds: 300));
+        expect(session.keepUnlockedActive, isTrue);
+        session.lockOnLeave();
+        expect(session.status, VaultStatus.unlocked);
+
+        await Future<void>.delayed(const Duration(milliseconds: 450));
+        expect(session.keepUnlockedActive, isFalse);
+        expect(session.keepUnlockedUntil, isNull);
+        // Terminó mientras se usaba: sigue abierta hasta que se sale.
+        expect(session.status, VaultStatus.unlocked);
+        session.lockOnLeave();
+        expect(session.status, VaultStatus.locked);
+      },
+    );
+
+    test(
+      'sin bloqueo por inactividad mientras corre; vuelve al terminar',
+      () async {
+        final session = newSession(
+          store,
+          kdf: kdf,
+          autoLock: const Duration(milliseconds: 300),
+        );
+        await session.initialize();
+        await session.unlock(master);
+        session.keepUnlockedFor(const Duration(milliseconds: 500));
+
+        await Future<void>.delayed(const Duration(milliseconds: 450));
+        expect(session.status, VaultStatus.unlocked);
+        // Terminó a los 500 ms: la inactividad vuelve a contar desde ahí.
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+        expect(session.status, VaultStatus.unlocked);
+        await Future<void>.delayed(const Duration(milliseconds: 400));
+        expect(session.status, VaultStatus.locked);
+      },
+    );
+
+    test(
+      'lo vencido mientras la app estaba congelada se detecta al volver',
+      () async {
+        var now = DateTime.utc(2026, 1, 1, 12);
+        final session = newSession(store, kdf: kdf, now: () => now);
+        await session.initialize();
+        await session.unlock(master);
+        session.keepUnlockedFor(const Duration(minutes: 5));
+        expect(session.keepUnlockedRemaining, const Duration(minutes: 5));
+
+        now = now.add(const Duration(minutes: 2));
+        expect(session.keepUnlockedRemaining, const Duration(minutes: 3));
+        expect(session.expireKeepUnlockedIfDue(), isFalse);
+
+        // El temporizador no llegó a correr (app congelada), pero el reloj sí.
+        now = now.add(const Duration(minutes: 4));
+        expect(session.keepUnlockedActive, isFalse);
+        expect(session.keepUnlockedRemaining, Duration.zero);
+        expect(session.expireKeepUnlockedIfDue(), isTrue);
+        expect(session.keepUnlockedUntil, isNull);
+        session.lockOnLeave();
+        expect(session.status, VaultStatus.locked);
+      },
+    );
+
+    test(
+      'bloquear o cortarlo lo termina; con la sesión bloqueada no se puede',
+      () async {
+        final session = newSession(store, kdf: kdf);
+        await session.initialize();
+        expect(
+          () => session.keepUnlockedFor(const Duration(minutes: 5)),
+          throwsA(isA<VaultLockedException>()),
+        );
+        await session.unlock(master);
+
+        session.keepUnlockedFor(const Duration(minutes: 5));
+        session.stopKeepUnlocked();
+        expect(session.keepUnlockedActive, isFalse);
+        session.lockOnLeave();
+        expect(session.status, VaultStatus.locked);
+
+        await session.unlock(master);
+        session.keepUnlockedFor(const Duration(minutes: 5));
+        session.lock();
+        expect(session.keepUnlockedUntil, isNull);
+        await session.unlock(master);
+        // Al volver a desbloquear no sigue activo.
+        expect(session.keepUnlockedActive, isFalse);
+        session.lockOnLeave();
+        expect(session.status, VaultStatus.locked);
+      },
+    );
   });
 }
 

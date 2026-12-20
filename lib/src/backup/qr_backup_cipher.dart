@@ -6,11 +6,43 @@ import 'package:cryptography/cryptography.dart';
 import '../crypto/kdf.dart';
 import '../model/vault_entry.dart';
 
+/// Por qué una copia no se puede leer. La pantalla lo muestra en el idioma
+/// de la app; [description] es solo para registros y pruebas.
+enum BackupError {
+  tooLarge('La copia es demasiado grande'),
+  invalidContent('El contenido de la copia no es válido'),
+  invalidSize('Tamaño de copia no válido'),
+  notKeyden('No es una copia de Keyden'),
+  unsupportedVersion('Versión de copia no compatible'),
+  invalidParams('Parámetros de cifrado no válidos'),
+  badCompression('Datos comprimidos no válidos'),
+  decompressedTooLarge('Los datos descomprimidos superan el límite'),
+  notPdf('El archivo no es un PDF válido'),
+  pdfUnreadable('No se pudo leer el PDF'),
+  pdfNoPages('El PDF no tiene páginas'),
+  pdfNoCodes('El PDF no contiene códigos de una copia de Keyden'),
+  pdfForeignCodes('Los códigos del PDF no son de esta copia o están dañados'),
+  missingCodes('Faltan códigos'),
+  damagedCodes('Los códigos están dañados o mezclados con otra copia');
+
+  const BackupError(this.description);
+  final String description;
+}
+
 /// La copia no tiene un formato válido, está incompleta o supera los
 /// límites permitidos.
 class BackupFormatException implements Exception {
-  const BackupFormatException(this.message);
-  final String message;
+  const BackupFormatException(this.error, {this.missing = const []});
+  final BackupError error;
+
+  /// Códigos que faltan (desde 1), con [BackupError.missingCodes].
+  final List<int> missing;
+
+  String get message => error == BackupError.missingCodes
+      ? '${error.description}: ${missing.take(10).join(', ')}'
+            '${missing.length > 10 ? '…' : ''}'
+      : error.description;
+
   @override
   String toString() => 'BackupFormatException: $message';
 }
@@ -96,7 +128,7 @@ class QrBackupCipher {
         ..add(box.mac.bytes);
       final payload = out.takeBytes();
       if (payload.length > maxPayloadBytes) {
-        throw const BackupFormatException('La copia es demasiado grande');
+        throw const BackupFormatException(BackupError.tooLarge);
       }
       return payload;
     } finally {
@@ -145,9 +177,7 @@ class QrBackupCipher {
       try {
         return VaultContents.decode(plain);
       } on FormatException {
-        throw const BackupFormatException(
-          'El contenido de la copia no es válido',
-        );
+        throw const BackupFormatException(BackupError.invalidContent);
       }
     } finally {
       _wipe(compressed);
@@ -171,15 +201,15 @@ class QrBackupCipher {
   static _Parsed _parse(Uint8List payload) {
     if (payload.length < headerLength + tagLength ||
         payload.length > maxPayloadBytes) {
-      throw const BackupFormatException('Tamaño de copia no válido');
+      throw const BackupFormatException(BackupError.invalidSize);
     }
     for (var i = 0; i < magic.length; i++) {
       if (payload[i] != magic[i]) {
-        throw const BackupFormatException('No es una copia de Keyden');
+        throw const BackupFormatException(BackupError.notKeyden);
       }
     }
     if (payload[4] != version) {
-      throw const BackupFormatException('Versión de copia no compatible');
+      throw const BackupFormatException(BackupError.unsupportedVersion);
     }
     final kdf = KdfParams(
       memoryKiB: ByteData.sublistView(payload).getUint32(5),
@@ -188,7 +218,7 @@ class QrBackupCipher {
       salt: payload.sublist(11, 27),
     );
     if (!kdf.isValid) {
-      throw const BackupFormatException('Parámetros de cifrado no válidos');
+      throw const BackupFormatException(BackupError.invalidParams);
     }
     return _Parsed(kdf, payload.sublist(27, 39));
   }
@@ -208,10 +238,10 @@ Uint8List gunzipLimited(Uint8List data, int limit) {
     rethrow;
   } on FormatException {
     sink.wipe();
-    throw const BackupFormatException('Datos comprimidos no válidos');
+    throw const BackupFormatException(BackupError.badCompression);
   } on FileSystemException {
     sink.wipe();
-    throw const BackupFormatException('Datos comprimidos no válidos');
+    throw const BackupFormatException(BackupError.badCompression);
   }
   return sink.takeBytes();
 }
@@ -229,9 +259,7 @@ class _LimitedSink implements Sink<List<int>> {
     final copy = Uint8List.fromList(chunk);
     _chunks.add(copy);
     if (_length > limit) {
-      throw const BackupFormatException(
-        'Los datos descomprimidos superan el límite',
-      );
+      throw const BackupFormatException(BackupError.decompressedTooLarge);
     }
   }
 

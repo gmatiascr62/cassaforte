@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'src/legal/terms.dart';
 import 'src/security/biometric_unlock.dart';
 import 'src/security/clipboard_guard.dart';
+import 'src/session/unlock_timer_settings.dart';
 import 'src/session/vault_session.dart';
 import 'src/storage/vault_store.dart';
 import 'src/ui/cassaforte_app.dart';
@@ -23,12 +24,17 @@ Future<void> main() async {
   final biometric = BiometricUnlock(
     store: FileVaultStore('${dir.path}/biometric.key'),
   );
+  final unlockTimer = UnlockTimerSettings(
+    FileVaultStore('${dir.path}/unlock_timer.json'),
+  );
+  await unlockTimer.load();
   runApp(
     CassaforteApp(
       session: session,
       clipboard: ClipboardGuard(),
       biometric: biometric,
       terms: TermsAcceptance(FileVaultStore('${dir.path}/terms.json')),
+      unlockTimer: unlockTimer,
     ),
   );
   unawaited(session.initialize());

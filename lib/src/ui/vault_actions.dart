@@ -14,13 +14,13 @@ Future<bool> enableBiometric(BuildContext context) async {
     final availability = await scope.biometric.availability();
     if (availability != BiometricAvailability.available) {
       if (context.mounted) {
-        showMessage(context, biometricUnavailableText(availability));
+        showMessage(context, biometricUnavailableText(context, availability));
       }
       return false;
     }
     await scope.runExternal(() => scope.biometric.enable(scope.session));
     if (context.mounted) {
-      showMessage(context, 'Desbloqueo con huella o patrón activado.');
+      showMessage(context, context.l10n.biometricEnabled);
     }
     return true;
   } on BiometricCanceledException {
@@ -31,26 +31,24 @@ Future<bool> enableBiometric(BuildContext context) async {
     if (context.mounted) {
       showMessage(
         context,
-        e is BiometricFailedException
-            ? 'No se pudo activar: ${e.message}'
-            : 'No se pudo activar el desbloqueo con huella.',
+        e is BiometricFailedException && e.message != null
+            ? context.l10n.biometricEnableFailedReason(e.message!)
+            : context.l10n.biometricEnableFailed,
       );
     }
     return false;
   }
 }
 
-String biometricUnavailableText(BiometricAvailability availability) =>
-    switch (availability) {
-      BiometricAvailability.available => '',
-      BiometricAvailability.notEnrolled =>
-        'Configurá una huella o un bloqueo de pantalla (patrón o PIN) en '
-            'los ajustes del teléfono.',
-      BiometricAvailability.unsupported =>
-        'Este teléfono no es compatible (hace falta Android 11 o superior).',
-      BiometricAvailability.error =>
-        'No se pudo comprobar la huella en este teléfono.',
-    };
+String biometricUnavailableText(
+  BuildContext context,
+  BiometricAvailability availability,
+) => switch (availability) {
+  BiometricAvailability.available => '',
+  BiometricAvailability.notEnrolled => context.l10n.biometricNotEnrolled,
+  BiometricAvailability.unsupported => context.l10n.biometricUnsupported,
+  BiometricAvailability.error => context.l10n.biometricCheckError,
+};
 
 /// Tras crear o restaurar la bóveda, ofrece activar la huella.
 Future<void> offerBiometric(BuildContext context) async {
@@ -63,20 +61,16 @@ Future<void> offerBiometric(BuildContext context) async {
     context: context,
     builder: (context) => AlertDialog(
       icon: const Icon(Icons.fingerprint),
-      title: const Text('¿Desbloquear con huella?'),
-      content: const Text(
-        'Podés abrir Keyden con tu huella o con el patrón del teléfono. '
-        'La contraseña maestra se seguirá pidiendo para las copias de '
-        'seguridad y si cambian las huellas del teléfono.',
-      ),
+      title: Text(context.l10n.offerBiometricTitle),
+      content: Text(context.l10n.offerBiometricBody),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Ahora no'),
+          child: Text(context.l10n.notNow),
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(true),
-          child: const Text('Activar'),
+          child: Text(context.l10n.turnOn),
         ),
       ],
     ),

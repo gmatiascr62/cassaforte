@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../model/vault_entry.dart';
@@ -59,15 +61,12 @@ class _VaultScreenState extends State<VaultScreen> {
         context: context,
         builder: (context) => AlertDialog(
           icon: const Icon(Icons.check_circle_outline),
-          title: const Text('Restauración completada'),
-          content: Text(
-            'Se recuperaron $restored cuenta(s). Tu contraseña maestra es la '
-            'que usaste para abrir la copia.',
-          ),
+          title: Text(context.l10n.restoreDoneTitle),
+          content: Text(context.l10n.restoreDoneBody(restored)),
           actions: [
             FilledButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Aceptar'),
+              child: Text(context.l10n.ok),
             ),
           ],
         ),
@@ -78,11 +77,7 @@ class _VaultScreenState extends State<VaultScreen> {
       pending
         ..reenableBiometric = false
         ..offerBiometric = false;
-      showMessage(
-        context,
-        'Cambiaron las huellas o el bloqueo del teléfono: '
-        'confirmá para volver a activar la huella.',
-      );
+      showMessage(context, context.l10n.biometricChangedReenable);
       await enableBiometric(context);
     } else if (pending.offerBiometric) {
       pending.offerBiometric = false;
@@ -101,26 +96,22 @@ class _VaultScreenState extends State<VaultScreen> {
         canPop: false,
         child: AlertDialog(
           icon: const Icon(Icons.gavel_outlined),
-          title: const Text('Términos de uso'),
-          content: const Text(
-            'Para seguir usando Keyden, leé y aceptá los Términos de uso. '
-            'La app se ofrece gratis y «tal cual», y vos sos responsable de '
-            'la seguridad de tu teléfono, tu contraseña maestra y tus copias.',
-          ),
+          title: Text(context.l10n.termsTitle),
+          content: Text(context.l10n.termsAcceptPrompt),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(builder: (_) => const TermsScreen()),
               ),
-              child: const Text('Leer'),
+              child: Text(context.l10n.termsRead),
             ),
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('No acepto'),
+              child: Text(context.l10n.termsDecline),
             ),
             FilledButton(
               onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('Acepto'),
+              child: Text(context.l10n.termsAccept),
             ),
           ],
         ),
@@ -154,13 +145,13 @@ class _VaultScreenState extends State<VaultScreen> {
     final id = await Navigator.of(
       context,
     ).push(MaterialPageRoute<String>(builder: (_) => const EntryFormScreen()));
-    if (id != null && mounted) showMessage(context, 'Guardado.');
+    if (id != null && mounted) showMessage(context, context.l10n.saved);
   }
 
   Future<void> _generator() async {
     final value = await showPasswordGenerator(
       context,
-      actionLabel: 'Copiar contraseña',
+      actionLabel: context.l10n.copyPassword,
     );
     if (value != null && mounted) await copySecret(context, value);
   }
@@ -169,25 +160,33 @@ class _VaultScreenState extends State<VaultScreen> {
   Widget build(BuildContext context) {
     final scope = AppScope.of(context);
     final all = scope.session.entries;
-    final visible = all.where((e) => e.matches(_query)).toList();
+    final visible = all
+        .where((e) => e.matches(_query, typeLabel: typeLabel(context, e.type)))
+        .toList();
     return Scaffold(
       appBar: AppBar(
         title: const Text('Keyden'),
         actions: [
+          // Se redibuja también si cambia la duración en Ajustes.
+          ListenableBuilder(
+            listenable: scope.unlockTimer,
+            builder: (_, _) =>
+                _KeepUnlockedButton(duration: scope.unlockTimer.duration),
+          ),
           IconButton(
-            tooltip: 'Generador de contraseñas',
+            tooltip: context.l10n.passwordGenerator,
             icon: const Icon(Icons.password),
             onPressed: _generator,
           ),
           IconButton(
-            tooltip: 'Ajustes y copias',
+            tooltip: context.l10n.settingsAndBackups,
             icon: const Icon(Icons.settings_outlined),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
             ),
           ),
           IconButton(
-            tooltip: 'Bloquear',
+            tooltip: context.l10n.lockNow,
             icon: const Icon(Icons.lock),
             onPressed: scope.session.lock,
           ),
@@ -196,7 +195,7 @@ class _VaultScreenState extends State<VaultScreen> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _add,
         icon: const Icon(Icons.add),
-        label: const Text('Añadir'),
+        label: Text(context.l10n.add),
       ),
       body: SafeArea(
         child: CenteredBody(
@@ -207,13 +206,13 @@ class _VaultScreenState extends State<VaultScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                 child: SearchBar(
                   controller: _search,
-                  hintText: 'Buscar',
+                  hintText: context.l10n.search,
                   leading: const Icon(Icons.search),
                   elevation: const WidgetStatePropertyAll(0),
                   trailing: [
                     if (_query.isNotEmpty)
                       IconButton(
-                        tooltip: 'Borrar búsqueda',
+                        tooltip: context.l10n.clearSearch,
                         icon: const Icon(Icons.close),
                         onPressed: () {
                           _search.clear();
@@ -229,17 +228,14 @@ class _VaultScreenState extends State<VaultScreen> {
               ),
               Expanded(
                 child: all.isEmpty
-                    ? const _EmptyState(
+                    ? _EmptyState(
                         icon: Icons.inventory_2_outlined,
-                        text:
-                            'Todavía no guardaste nada.\nPulsa «Añadir» '
-                            'para guardar una sesión, una tarjeta o un '
-                            'contacto.',
+                        text: context.l10n.emptyVault,
                       )
                     : visible.isEmpty
-                    ? const _EmptyState(
+                    ? _EmptyState(
                         icon: Icons.search_off,
-                        text: 'Nada coincide con la búsqueda.',
+                        text: context.l10n.noSearchResults,
                       )
                     : ListView.builder(
                         padding: const EdgeInsets.only(bottom: 96),
@@ -284,19 +280,19 @@ class _EntryTile extends StatelessWidget {
     // Lo que copia el botón de la lista, según el tipo.
     final (copyTooltip, copyValue, copied) = switch (entry.type) {
       EntryType.login => (
-        'Copiar contraseña',
+        context.l10n.copyPassword,
         entry.password,
-        'Contraseña copiada',
+        context.l10n.passwordCopied,
       ),
       EntryType.card => (
-        'Copiar número de tarjeta',
+        context.l10n.copyCardNumber,
         entry.detail('number').replaceAll(RegExp(r'[ -]'), ''),
-        'Número de tarjeta copiado',
+        context.l10n.cardNumberCopied,
       ),
       EntryType.contact => (
-        'Copiar contacto',
-        entry.contactText(),
-        'Contacto copiado',
+        context.l10n.copyContact,
+        contactText(context, entry),
+        context.l10n.contactCopied,
       ),
     };
     return ListTile(
@@ -313,6 +309,92 @@ class _EntryTile extends StatelessWidget {
               onPressed: () => copySecret(context, copyValue, what: copied),
             ),
       onTap: onTap,
+    );
+  }
+}
+
+/// Cronómetro de la barra: lo tocás y durante el tiempo elegido en Ajustes
+/// podés salir de la app y volver sin huella ni contraseña. Mientras corre
+/// muestra lo que queda; tocarlo de nuevo vuelve al bloqueo normal.
+class _KeepUnlockedButton extends StatefulWidget {
+  const _KeepUnlockedButton({required this.duration});
+
+  /// Duración elegida en Ajustes.
+  final Duration duration;
+
+  @override
+  State<_KeepUnlockedButton> createState() => _KeepUnlockedButtonState();
+}
+
+class _KeepUnlockedButtonState extends State<_KeepUnlockedButton> {
+  Timer? _tick;
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  /// Redibuja cada segundo mientras el cronómetro corre.
+  void _syncTicker(bool active) {
+    if (active && _tick == null) {
+      _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (mounted) setState(() {});
+      });
+    } else if (!active && _tick != null) {
+      _tick!.cancel();
+      _tick = null;
+    }
+  }
+
+  static String _format(Duration d) {
+    // Se redondea hacia arriba: «0:00» solo cuando terminó.
+    final seconds = (d.inMilliseconds / 1000).ceil();
+    final m = seconds ~/ 60, s = seconds % 60;
+    return '$m:${s.toString().padLeft(2, '0')}';
+  }
+
+  void _toggle(AppScope scope) {
+    final session = scope.session;
+    if (session.keepUnlockedActive) {
+      session.stopKeepUnlocked();
+      showMessage(context, context.l10n.timerStopped);
+      return;
+    }
+    final duration = widget.duration;
+    session.keepUnlockedFor(duration);
+    showMessage(
+      context,
+      context.l10n.timerStarted(context.l10n.minutes(duration.inMinutes)),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = AppScope.of(context);
+    final active = scope.session.keepUnlockedActive;
+    _syncTicker(active);
+    if (!active) {
+      return IconButton(
+        tooltip: context.l10n.timerStart(
+          context.l10n.minutes(widget.duration.inMinutes),
+        ),
+        icon: const Icon(Icons.timer_outlined),
+        onPressed: () => _toggle(scope),
+      );
+    }
+    final left = _format(scope.session.keepUnlockedRemaining);
+    return Tooltip(
+      message: context.l10n.timerRunning(left),
+      child: TextButton.icon(
+        key: const ValueKey('keep-unlocked-active'),
+        onPressed: () => _toggle(scope),
+        icon: const Icon(Icons.timer),
+        label: Text(
+          left,
+          style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
+        ),
+      ),
     );
   }
 }

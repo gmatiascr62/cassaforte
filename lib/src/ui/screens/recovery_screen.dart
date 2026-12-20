@@ -54,12 +54,13 @@ class _RecoveryScreenState extends State<RecoveryScreen> {
 
   Future<void> _pickFile() async {
     final scope = AppScope.read(context);
+    final l = context.l10n;
     setState(() => _error = null);
     final Uint8List? bytes;
     try {
       bytes = await scope.runExternal(scope.backupFiles.open);
     } on BackupFileException {
-      setState(() => _error = 'No se pudo leer el archivo.');
+      setState(() => _error = l.fileReadFailed);
       return;
     }
     if (bytes == null || !mounted) return;
@@ -67,16 +68,13 @@ class _RecoveryScreenState extends State<RecoveryScreen> {
       if (scope.session.isVaultFile(bytes)) {
         await _legacyFile(bytes);
       } else {
-        setState(
-          () =>
-              _error = 'El archivo no es un PDF ni una copia de Keyden válida.',
-        );
+        setState(() => _error = l.notPdfOrBackup);
       }
       return;
     }
     setState(() {
       _busy = true;
-      _progress = 'Leyendo el PDF…';
+      _progress = l.readingPdf;
     });
     try {
       await scope.qrBackup.readPdf(
@@ -85,14 +83,16 @@ class _RecoveryScreenState extends State<RecoveryScreen> {
         onProgress: (page, _) {
           if (!mounted) return;
           setState(() {
-            _progress =
-                'Hoja $page leída · ${_assembler.received} de '
-                '${_assembler.total ?? '?'} códigos';
+            _progress = l.pdfProgress(
+              page,
+              _assembler.received,
+              '${_assembler.total ?? '?'}',
+            );
           });
         },
       );
     } on BackupFormatException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted) setState(() => _error = backupErrorText(context, e));
     } finally {
       if (mounted) {
         setState(() {
@@ -105,52 +105,46 @@ class _RecoveryScreenState extends State<RecoveryScreen> {
     if (_assembler.isComplete) {
       await _decrypt();
     } else if (_assembler.total != null && _error == null) {
-      setState(
-        () => _error =
-            'Faltan ${_assembler.missing.length} códigos de la copia. Podés '
-            'escanearlos con la cámara.',
-      );
+      setState(() => _error = l.missingCodesScan(_assembler.missing.length));
     }
   }
 
   /// Pide la contraseña maestra hasta que sea correcta o se cancele.
   Future<void> _decrypt() async {
     final scope = AppScope.read(context);
+    final l = context.l10n;
     final Uint8List payload;
     try {
       payload = _assembler.assemble();
     } on BackupFormatException catch (e) {
       setState(() {
-        _error = '${e.message}. Volvé a leer la copia.';
+        _error = l.readBackupAgain(backupErrorText(context, e));
         _assembler.reset();
       });
       return;
     }
-    String? message =
-        'Escribí la contraseña maestra que tenías cuando hiciste la copia.';
+    String? message = l.enterBackupPassword;
     while (true) {
       if (!mounted) return;
       final password = await showPasswordPrompt(
         context,
-        title: 'Contraseña maestra',
+        title: l.masterPassword,
         message: message!,
-        confirmLabel: 'Recuperar',
+        confirmLabel: l.recover,
       );
       if (password == null || !mounted) return;
       setState(() {
         _busy = true;
-        _progress = 'Descifrando la copia…';
+        _progress = l.decryptingBackup;
       });
       final List<VaultEntry> entries;
       try {
         entries = await scope.qrBackup.open(payload, password);
       } on BackupWrongPasswordException {
-        message =
-            'Contraseña incorrecta (o la copia está alterada). Probá de '
-            'nuevo.';
+        message = l.wrongBackupPassword;
         continue;
       } on BackupFormatException catch (e) {
-        if (mounted) setState(() => _error = e.message);
+        if (mounted) setState(() => _error = backupErrorText(context, e));
         return;
       } finally {
         if (mounted) {
@@ -168,6 +162,7 @@ class _RecoveryScreenState extends State<RecoveryScreen> {
 
   Future<void> _apply(List<VaultEntry> entries, String password) async {
     final scope = AppScope.read(context);
+    final l = context.l10n;
     if (_setup) {
       try {
         await scope.terms.accept();
@@ -178,25 +173,21 @@ class _RecoveryScreenState extends State<RecoveryScreen> {
         if (!mounted) return;
         setState(() {
           _busy = true;
-          _progress = 'Guardando tus cuentas en este teléfono…';
+          _progress = l.savingAccounts;
         });
         await scope.session.restoreEntries(entries, password);
         // La app vuelve sola a la pantalla principal al abrirse la bóveda.
       } on VaultAlreadyExistsException {
         scope.pending.restoredCount = null;
         if (mounted) {
-          setState(() => _error = 'Ya existe una bóveda; no se sobrescribe.');
+          setState(() => _error = l.vaultExistsNoOverwrite);
         }
       } on VaultLockedException {
         // Se bloqueó mientras tanto: la bóveda quedó guardada.
       } catch (_) {
         scope.pending.restoredCount = null;
         if (mounted) {
-          setState(
-            () => _error =
-                'No se pudo guardar la bóveda. No se modificó nada; '
-                'probá de nuevo.',
-          );
+          setState(() => _error = l.restoreSaveFailed);
         }
       } finally {
         if (mounted) {
@@ -213,29 +204,24 @@ class _RecoveryScreenState extends State<RecoveryScreen> {
 
   Future<void> _import(List<VaultEntry> entries) async {
     final scope = AppScope.read(context);
+    final l = context.l10n;
     final replace = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Importar copia'),
-        content: Text(
-          'La copia tiene ${entries.length} cuenta(s).\n\n'
-          '• Fusionar: añade las que faltan y actualiza las que en la copia '
-          'son más recientes.\n'
-          '• Reemplazar: borra las cuentas actuales y deja solo las de la '
-          'copia.\n\nTu contraseña maestra actual no cambia.',
-        ),
+        title: Text(l.importBackupTitle),
+        content: Text(l.importChoice(entries.length)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancelar'),
+            child: Text(l.cancel),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Reemplazar'),
+            child: Text(l.replace),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Fusionar'),
+            child: Text(l.merge),
           ),
         ],
       ),
@@ -251,15 +237,14 @@ class _RecoveryScreenState extends State<RecoveryScreen> {
       showMessage(
         context,
         replace
-            ? 'Bóveda reemplazada: ${result.added} cuenta(s).'
-            : 'Importadas ${result.added} nueva(s) y '
-                  '${result.updated} actualizada(s).',
+            ? l.vaultReplaced(result.added)
+            : l.importedSummary(result.added, result.updated),
       );
     } on VaultLockedException {
       // Se puede repetir al desbloquear.
     } catch (_) {
       if (mounted) {
-        setState(() => _error = 'No se pudo importar. No se modificó nada.');
+        setState(() => _error = l.importFailed);
       }
     }
   }
@@ -267,21 +252,20 @@ class _RecoveryScreenState extends State<RecoveryScreen> {
   /// Archivo `.cassaforte` de una versión anterior de la aplicación.
   Future<void> _legacyFile(Uint8List bytes) async {
     final scope = AppScope.read(context);
-    String? message =
-        'Este archivo es una copia de una versión anterior. Escribí la '
-        'contraseña maestra con la que se hizo.';
+    final l = context.l10n;
+    String? message = l.legacyBackupPrompt;
     while (true) {
       if (!mounted) return;
       final password = await showPasswordPrompt(
         context,
-        title: 'Abrir copia',
+        title: l.openBackup,
         message: message!,
-        confirmLabel: 'Abrir',
+        confirmLabel: l.open,
       );
       if (password == null || !mounted) return;
       setState(() {
         _busy = true;
-        _progress = 'Descifrando la copia…';
+        _progress = l.decryptingBackup;
       });
       try {
         if (_setup) {
@@ -300,20 +284,17 @@ class _RecoveryScreenState extends State<RecoveryScreen> {
         }
         return;
       } on WrongPasswordException {
-        message = 'Contraseña incorrecta o archivo alterado. Probá de nuevo.';
+        message = l.wrongPasswordRetry;
       } on VaultCorruptedException {
         scope.pending.restoredCount = null;
         if (mounted) {
-          setState(
-            () => _error =
-                'El archivo no es un PDF ni una copia de Keyden válida.',
-          );
+          setState(() => _error = l.notPdfOrBackup);
         }
         return;
       } on VaultAlreadyExistsException {
         scope.pending.restoredCount = null;
         if (mounted) {
-          setState(() => _error = 'Ya existe una bóveda; no se sobrescribe.');
+          setState(() => _error = l.vaultExistsNoOverwrite);
         }
         return;
       } on VaultLockedException {
@@ -335,7 +316,11 @@ class _RecoveryScreenState extends State<RecoveryScreen> {
     final total = _assembler.total;
     return Scaffold(
       appBar: AppBar(
-        title: Text(_setup ? 'Recuperar mis contraseñas' : 'Importar copia'),
+        title: Text(
+          _setup
+              ? context.l10n.recoverPasswords
+              : context.l10n.importBackupTitle,
+        ),
       ),
       body: SafeArea(
         child: ListView(
@@ -346,33 +331,27 @@ class _RecoveryScreenState extends State<RecoveryScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'Usá la copia de seguridad en PDF que exportaste con '
-                    'Keyden (o la hoja impresa) y la contraseña maestra '
-                    'que tenías al hacerla.',
+                    context.l10n.recoveryIntro,
                     style: theme.textTheme.bodyLarge,
                   ),
                   const SizedBox(height: 16),
                   _OptionCard(
                     icon: Icons.qr_code_scanner,
-                    title: 'Escanear códigos QR',
-                    subtitle:
-                        'Con la cámara, desde la hoja impresa o desde otra '
-                        'pantalla. En cualquier orden.',
+                    title: context.l10n.scanQrCodes,
+                    subtitle: context.l10n.scanQrInfo,
                     onTap: _busy ? null : _scan,
                   ),
                   const SizedBox(height: 12),
                   _OptionCard(
                     icon: Icons.picture_as_pdf_outlined,
-                    title: 'Seleccionar archivo PDF',
-                    subtitle:
-                        'El PDF de la copia. También acepta archivos '
-                        '.cassaforte de versiones anteriores.',
+                    title: context.l10n.choosePdf,
+                    subtitle: context.l10n.choosePdfInfo,
                     onTap: _busy ? null : _pickFile,
                   ),
                   if (total != null) ...[
                     const SizedBox(height: 16),
                     Text(
-                      '${_assembler.received} de $total códigos leídos',
+                      context.l10n.codesRead(_assembler.received, total),
                       style: theme.textTheme.titleMedium,
                     ),
                     const SizedBox(height: 8),
@@ -387,7 +366,7 @@ class _RecoveryScreenState extends State<RecoveryScreen> {
                                   _assembler.reset();
                                   _error = null;
                                 }),
-                          child: const Text('Empezar de nuevo'),
+                          child: Text(context.l10n.startOver),
                         ),
                       )
                     else
@@ -395,7 +374,7 @@ class _RecoveryScreenState extends State<RecoveryScreen> {
                         alignment: Alignment.centerRight,
                         child: FilledButton(
                           onPressed: _busy ? null : _decrypt,
-                          child: const Text('Continuar'),
+                          child: Text(context.l10n.continueLabel),
                         ),
                       ),
                   ],

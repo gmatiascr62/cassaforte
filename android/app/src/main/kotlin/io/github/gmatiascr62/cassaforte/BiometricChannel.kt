@@ -12,6 +12,7 @@ import android.security.keystore.KeyProperties
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.security.KeyStore
+import java.util.Locale
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -34,7 +35,7 @@ class BiometricChannel(private val activity: Activity) : MethodChannel.MethodCal
             when (call.method) {
                 "status" -> reply.success("unsupported")
                 "deleteKey" -> reply.success(null)
-                else -> reply.error("unsupported", "Requiere Android 11 o superior", null)
+                else -> reply.error("unsupported", null, null)
             }
             return
         }
@@ -59,7 +60,7 @@ class BiometricChannel(private val activity: Activity) : MethodChannel.MethodCal
                 else -> reply.notImplemented()
             }
         } catch (e: KeyPermanentlyInvalidatedException) {
-            reply.error("invalidated", "La llave fue invalidada", null)
+            reply.error("invalidated", null, null)
         } catch (e: Exception) {
             reply.error("error", e.javaClass.simpleName, null)
         }
@@ -81,7 +82,7 @@ class BiometricChannel(private val activity: Activity) : MethodChannel.MethodCal
         val key = createKey()
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, key)
-        authenticate(cipher, "Activar desbloqueo con huella", reply, onFailure = ::deleteKey) { c ->
+        authenticate(cipher, text("Activar desbloqueo con huella", "Turn on fingerprint unlock"), reply, onFailure = ::deleteKey) { c ->
             try {
                 val data = c.doFinal(plain)
                 reply.success(mapOf("iv" to c.iv, "data" to data))
@@ -98,10 +99,17 @@ class BiometricChannel(private val activity: Activity) : MethodChannel.MethodCal
         val cipher = Cipher.getInstance(TRANSFORMATION)
         // Lanza KeyPermanentlyInvalidatedException si Android anuló la llave.
         cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, iv))
-        authenticate(cipher, "Desbloquear Keyden", reply, onFailure = {}) { c ->
+        authenticate(cipher, text("Desbloquear Keyden", "Unlock Keyden"), reply, onFailure = {}) { c ->
             reply.success(c.doFinal(data))
         }
     }
+
+    /**
+     * Mismo criterio que la app: español si el teléfono está en español;
+     * inglés en cualquier otro caso.
+     */
+    private fun text(spanish: String, english: String): String =
+        if (Locale.getDefault().language == "es") spanish else english
 
     @TargetApi(Build.VERSION_CODES.R)
     private fun authenticate(
@@ -113,7 +121,7 @@ class BiometricChannel(private val activity: Activity) : MethodChannel.MethodCal
     ) {
         val prompt = BiometricPrompt.Builder(activity)
             .setTitle(title)
-            .setSubtitle("Huella o bloqueo de pantalla del teléfono")
+            .setSubtitle(text("Huella o bloqueo de pantalla del teléfono", "Your phone's fingerprint or screen lock"))
             .setAllowedAuthenticators(AUTHENTICATORS)
             .setConfirmationRequired(false)
             .build()

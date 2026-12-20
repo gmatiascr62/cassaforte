@@ -1,0 +1,599 @@
+{
+  "@@locale": "es",
+  "appName": "Keyden",
+  "@appName": {
+    "description": "Nombre de la app; no se traduce."
+  },
+  "restoreDoneTitle": "Restauración completada",
+  "restoreDoneBody": "Se recuperaron {count} cuenta(s). Tu contraseña maestra es la que usaste para abrir la copia.",
+  "@restoreDoneBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ok": "Aceptar",
+  "cancel": "Cancelar",
+  "biometricChangedReenable": "Cambiaron las huellas o el bloqueo del teléfono: confirmá para volver a activar la huella.",
+  "termsTitle": "Términos de uso",
+  "termsAcceptPrompt": "Para seguir usando Keyden, leé y aceptá los Términos de uso. La app se ofrece gratis y «tal cual», y vos sos responsable de la seguridad de tu teléfono, tu contraseña maestra y tus copias.",
+  "termsRead": "Leer",
+  "termsDecline": "No acepto",
+  "termsAccept": "Acepto",
+  "saved": "Guardado.",
+  "copyPassword": "Copiar contraseña",
+  "passwordCopied": "Contraseña copiada",
+  "passwordGenerator": "Generador de contraseñas",
+  "settingsAndBackups": "Ajustes y copias",
+  "lockNow": "Bloquear",
+  "add": "Añadir",
+  "search": "Buscar",
+  "clearSearch": "Borrar búsqueda",
+  "emptyVault": "Todavía no guardaste nada.\nPulsa «Añadir» para guardar una sesión, una tarjeta o un contacto.",
+  "noSearchResults": "Nada coincide con la búsqueda.",
+  "copyCardNumber": "Copiar número de tarjeta",
+  "cardNumberCopied": "Número de tarjeta copiado",
+  "copyContact": "Copiar contacto",
+  "contactCopied": "Contacto copiado",
+  "timerStopped": "Volvió el bloqueo normal.",
+  "timerStarted": "Desbloqueada por {duration}: podés salir y volver sin huella ni contraseña.",
+  "@timerStarted": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "timerStart": "Desbloquear por {duration}",
+  "@timerStart": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "timerRunning": "Desbloqueada: quedan {left}. Tocá para volver al bloqueo normal.",
+  "@timerRunning": {
+    "placeholders": {
+      "left": {
+        "type": "String"
+      }
+    }
+  },
+  "minutes": "{count, plural, =1{1 minuto} other{{count} minutos}}",
+  "@minutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hidePassword": "Ocultar contraseña",
+  "showPassword": "Mostrar contraseña",
+  "recoveryWarning": "Keyden no guarda tu contraseña maestra ni tiene copias en la nube. Si la olvidas, o si se pierden los datos del móvil (al desinstalar la aplicación, borrar sus datos, restablecer o perder el teléfono), no habrá forma de recuperar tus contraseñas.",
+  "copiedWillClear": "{what}. Se borrará del portapapeles en {when} si no copias otra cosa.",
+  "@copiedWillClear": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "masterPassword": "Contraseña maestra",
+  "typeLogin": "Sesión",
+  "typeCard": "Tarjeta",
+  "typeContact": "Contacto",
+  "fieldCardNumber": "Número de tarjeta",
+  "fieldExpiry": "Vencimiento",
+  "fieldExpiryHint": "MM/AA",
+  "fieldHolder": "Nombre del titular",
+  "fieldCvv": "Código de seguridad",
+  "fieldCvvHint": "Los 3 o 4 números de atrás",
+  "fieldPhone": "Teléfono",
+  "fieldEmail": "Email",
+  "fieldAddress": "Dirección",
+  "fieldUsername": "Usuario",
+  "fieldPassword": "Contraseña",
+  "fieldName": "Nombre",
+  "fieldWebsite": "Dirección web",
+  "fieldNotes": "Notas",
+  "removeFieldTitle": "¿Quitar «{field}»?",
+  "@removeFieldTitle": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "removeFieldBody": "Se borrará lo que escribiste en este campo.",
+  "remove": "Quitar",
+  "movedToExtraFields": "{type}: {fields} {count, plural, =1{pasó} other{pasaron}} a campos adicionales.",
+  "@movedToExtraFields": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "fields": {
+        "type": "String"
+      },
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "saveFailed": "No se pudo guardar. No se ha perdido nada.",
+  "hideField": "Ocultar {field}",
+  "@hideField": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "showField": "Mostrar {field}",
+  "@showField": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "removeField": "Quitar {field}",
+  "@removeField": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "copyField": "Copiar {field}",
+  "@copyField": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldCopied": "{field}: copiado",
+  "@fieldCopied": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "enterCardNumber": "Indicá el número de tarjeta.",
+  "fieldRequired": "Completá este campo.",
+  "onlyDigits": "Solo números.",
+  "expiryFormat": "Escribilo como MM/AA (por ejemplo, 08/29).",
+  "newLogin": "Nueva sesión",
+  "newCard": "Nueva tarjeta",
+  "newContact": "Nuevo contacto",
+  "editLogin": "Editar sesión",
+  "editCard": "Editar tarjeta",
+  "editContact": "Editar contacto",
+  "save": "Guardar",
+  "saving": "Guardando…",
+  "entryType": "Tipo",
+  "nameRequiredLabel": "Nombre *",
+  "nameHintLogin": "Por ejemplo: Banco, Correo, Netflix…",
+  "nameHintCard": "Por ejemplo: Visa Banco Nación",
+  "enterName": "Indicá un nombre.",
+  "passwordRequiredLabel": "Contraseña *",
+  "enterPassword": "Indicá la contraseña.",
+  "addField": "Añadir campo",
+  "generatePassword": "Generar contraseña",
+  "enterFieldName": "Escribí un nombre.",
+  "newField": "Nuevo campo",
+  "fieldNameLabel": "Nombre del campo",
+  "fieldNameHint": "Ej.: PIN, Número de cliente",
+  "hideLikePassword": "Ocultarlo como una contraseña",
+  "deleteLoginTitle": "¿Eliminar la sesión?",
+  "deleteCardTitle": "¿Eliminar la tarjeta?",
+  "deleteContactTitle": "¿Eliminar el contacto?",
+  "deleteBody": "Se eliminará «{name}» de la bóveda. Esta acción no se puede deshacer.",
+  "@deleteBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "delete": "Eliminar",
+  "deleted": "Eliminado: «{name}».",
+  "@deleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteFailed": "No se pudo eliminar.",
+  "entryGone": "Ya no existe.",
+  "edit": "Editar",
+  "copyUsername": "Copiar usuario",
+  "usernameCopied": "Usuario copiado",
+  "copyWholeContact": "Copiar contacto entero",
+  "modifiedAt": "Modificada: {date}",
+  "@modifiedAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "mustConfirmWarning": "Debes confirmar que has leído el aviso.",
+  "mustAcceptTerms": "Debes aceptar los Términos de uso.",
+  "vaultAlreadyExists": "Ya existe una bóveda; no se ha sobrescrito.",
+  "createVaultFailed": "No se pudo crear la bóveda. Inténtalo de nuevo.",
+  "acceptTermsFirst": "Primero aceptá los Términos de uso.",
+  "termsCheckbox": "Leí y acepto los Términos de uso.",
+  "readTerms": "Leer los Términos de uso",
+  "welcome": "Bienvenido a Keyden",
+  "welcomeSubtitle": "Tus cuentas se guardan cifradas solo en este teléfono.",
+  "createNewVault": "Crear bóveda nueva",
+  "recoverPasswords": "Recuperar mis contraseñas",
+  "recoverHint": "Usá «Recuperar» si tenés una copia de seguridad en PDF (o impresa) de otro teléfono.",
+  "chooseMasterPassword": "Elegí una contraseña maestra larga que puedas recordar; una frase de varias palabras es una buena opción.",
+  "masterPasswordMin": "Mínimo {count} caracteres.",
+  "@masterPasswordMin": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "masterPasswordTooShort": "Usa al menos {count} caracteres.",
+  "@masterPasswordTooShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "repeatMasterPassword": "Repite la contraseña maestra",
+  "passwordsDontMatch": "Las contraseñas no coinciden.",
+  "understandNoRecovery": "Entiendo que si olvido la contraseña maestra o pierdo los datos del móvil no podré recuperar la bóveda.",
+  "protectingVault": "Protegiendo la bóveda…",
+  "createVault": "Crear bóveda",
+  "biometricInvalidated": "Cambiaron las huellas o el bloqueo de pantalla del teléfono y Android anuló la llave por seguridad. Escribí la contraseña maestra; después vas a poder volver a activar la huella.",
+  "biometricFailed": "No se pudo usar la huella: {reason}",
+  "@biometricFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "vaultCorrupted": "El archivo de la bóveda está dañado o no es válido. No se ha modificado.",
+  "biometricOpenFailed": "No se pudo abrir la bóveda con la huella.",
+  "typeMasterPassword": "Escribe la contraseña maestra.",
+  "wrongPassword": "Contraseña incorrecta o archivo alterado.",
+  "openFailed": "No se pudo abrir la bóveda.",
+  "vaultLocked": "La bóveda está bloqueada.",
+  "opening": "Abriendo…",
+  "unlock": "Desbloquear",
+  "useBiometric": "Usar huella o patrón",
+  "forgotMasterNoRecovery": "Si olvidas la contraseña maestra no hay forma de recuperar la bóveda.",
+  "biometricDisabled": "Desbloqueo con huella desactivado.",
+  "unlockTimerTitle": "Cronómetro de desbloqueo",
+  "settingSaveFailed": "No se pudo guardar el ajuste.",
+  "settings": "Ajustes",
+  "unlockSection": "Desbloqueo",
+  "biometricSetting": "Huella o patrón del teléfono",
+  "checking": "Comprobando…",
+  "biometricSettingInfo": "Abrí la bóveda sin escribir la contraseña maestra. Si cambian las huellas del teléfono se pedirá la contraseña maestra.",
+  "unlockTimerInfo": "{duration}. Al tocar el cronómetro de la pantalla principal, durante ese tiempo podés salir y volver sin huella ni contraseña.",
+  "@unlockTimerInfo": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "backupsSection": "Copias de seguridad",
+  "exportBackup": "Exportar copia de seguridad",
+  "exportBackupInfo": "PDF con códigos QR cifrados con tu contraseña maestra. Imprimilo o guardalo fuera del teléfono para no perder tus cuentas.",
+  "importBackup": "Importar copia de seguridad",
+  "importBackupInfo": "Fusiona o reemplaza las cuentas con las de una copia (PDF, códigos QR o archivo .cassaforte anterior).",
+  "securityInfo": "Seguridad y limitaciones",
+  "biometricEnabled": "Desbloqueo con huella o patrón activado.",
+  "biometricEnableFailedReason": "No se pudo activar: {reason}",
+  "@biometricEnableFailedReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "biometricEnableFailed": "No se pudo activar el desbloqueo con huella.",
+  "biometricNotEnrolled": "Configurá una huella o un bloqueo de pantalla (patrón o PIN) en los ajustes del teléfono.",
+  "biometricUnsupported": "Este teléfono no es compatible (hace falta Android 11 o superior).",
+  "biometricCheckError": "No se pudo comprobar la huella en este teléfono.",
+  "offerBiometricTitle": "¿Desbloquear con huella?",
+  "offerBiometricBody": "Podés abrir Keyden con tu huella o con el patrón del teléfono. La contraseña maestra se seguirá pidiendo para las copias de seguridad y si cambian las huellas del teléfono.",
+  "notNow": "Ahora no",
+  "turnOn": "Activar",
+  "usePassword": "Usar esta contraseña",
+  "chooseCharTypes": "Elige al menos un tipo de carácter",
+  "generateAnother": "Generar otra",
+  "entropy": "Entropía aproximada: {bits} bits",
+  "@entropy": {
+    "placeholders": {
+      "bits": {
+        "type": "int"
+      }
+    }
+  },
+  "length": "Longitud: {length}",
+  "@length": {
+    "placeholders": {
+      "length": {
+        "type": "int"
+      }
+    }
+  },
+  "lowercase": "Minúsculas (a-z)",
+  "uppercase": "Mayúsculas (A-Z)",
+  "digits": "Números (0-9)",
+  "symbols": "Símbolos (!#$%…)",
+  "avoidAmbiguous": "Evitar caracteres ambiguos",
+  "avoidAmbiguousInfo": "Excluye O, 0, o, I, l, 1 y |",
+  "termsVersion": "Versión {version} · {date}",
+  "@termsVersion": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "howProtected": "Cómo se protege",
+  "secEncryption": "Todo el contenido (nombres, usuarios, contraseñas, tarjetas, contactos y notas) se cifra con AES-256-GCM.",
+  "secKdf": "La clave se deriva de tu contraseña maestra con Argon2id ({memory} MiB, {iterations} pasadas, {lanes} carriles) y una sal aleatoria.",
+  "@secKdf": {
+    "placeholders": {
+      "memory": {
+        "type": "int"
+      },
+      "iterations": {
+        "type": "int"
+      },
+      "lanes": {
+        "type": "int"
+      }
+    }
+  },
+  "secNoStore": "La contraseña maestra nunca se guarda, y la clave nunca se guarda sin cifrar.",
+  "secLocal": "Los datos solo están en este teléfono: sin cuentas, servidores, sincronización ni permiso de Internet.",
+  "secAutoLock": "Se bloquea al salir de la aplicación y tras {minutes} minutos sin actividad.",
+  "@secAutoLock": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "secScreenshots": "Se impiden capturas de pantalla y los datos se excluyen de las copias de seguridad de Android.",
+  "secBiometricKey": "Con la huella activada, la clave de la bóveda se guarda cifrada por una llave del chip seguro del teléfono que no se puede extraer y que exige huella o bloqueo de pantalla en cada uso.",
+  "secPdf": "La copia de seguridad en PDF solo contiene códigos QR cifrados (AES-256-GCM con una clave Argon2id de tu contraseña maestra y una sal propia). No muestra ningún dato de tus cuentas.",
+  "secCamera": "La cámara solo se usa para escanear los códigos de una copia y se pide en ese momento.",
+  "limitations": "Limitaciones",
+  "limNoRecovery": "No hay recuperación: sin la contraseña maestra la bóveda no se puede abrir.",
+  "limUninstall": "Desinstalar la aplicación o borrar sus datos elimina la bóveda. Exportá la copia en PDF para no perderla.",
+  "limMemory": "Mientras está desbloqueada, los datos descifrados están en la memoria del teléfono. Un móvil con malware o con root puede leerlos.",
+  "limClipboard": "Al copiar, otras aplicaciones o el teclado podrían leer el portapapeles. Se intenta borrar a los 2 minutos, pero si la aplicación está en segundo plano Android puede impedirlo hasta que vuelvas.",
+  "limWeakPassword": "Una contraseña maestra débil puede adivinarse si alguien obtiene el archivo cifrado.",
+  "limBackupPassword": "Una copia exportada (el PDF o la hoja impresa) es tan segura como tu contraseña maestra: quien la consiga puede intentar adivinarla sin límite. Nunca la escribas en la misma hoja.",
+  "limBackupStale": "La copia no se actualiza sola: volvé a exportarla cuando cambies tus cuentas. Pide la contraseña maestra que tenías al hacerla.",
+  "limBiometricPin": "Con la huella activada, quien conozca el patrón o PIN del teléfono también puede abrir Keyden.",
+  "limTimer": "Mientras corre el cronómetro de desbloqueo, quien tenga tu teléfono desbloqueado puede abrir Keyden sin huella ni contraseña. Al terminar vuelve el bloqueo normal; si Android cierra la app antes, se pide desbloquear igual.",
+  "limKeyRevoked": "Si cambian las huellas o el bloqueo de pantalla, Android anula la llave y hay que usar la contraseña maestra.",
+  "limDrafts": "Lo que estés escribiendo en un formulario se conserva en memoria mientras la bóveda está bloqueada, para que no lo pierdas al volver.",
+  "exportWarning": "Se va a crear un PDF con códigos QR que contienen todas tus cuentas, cifradas con tu contraseña maestra actual.\n\n• Guardalo fuera del teléfono o imprimilo y conservalo en un lugar seguro: si perdés el teléfono, es la única forma de recuperar tus cuentas.\n• Para restaurarlo vas a necesitar la contraseña maestra que tenés hoy, aunque después la cambies.\n• Nunca escribas la contraseña maestra en la misma hoja.\n• La copia no se actualiza sola: volvé a exportarla cuando agregues o cambies cuentas.",
+  "continueLabel": "Continuar",
+  "confirmMasterPassword": "Confirmá tu contraseña maestra",
+  "backupEncryptedWith": "La copia se cifra con esta contraseña.",
+  "createBackup": "Crear copia",
+  "generatingBackup": "Generando la copia cifrada…",
+  "wrongPasswordShort": "Contraseña incorrecta.",
+  "backupFailed": "No se pudo crear la copia.",
+  "pdfSaved": "PDF guardado.",
+  "pdfSaveFailed": "No se pudo guardar el PDF.",
+  "actionFailed": "No se pudo completar.",
+  "backupTitle": "Copia de seguridad",
+  "backupReady": "Copia lista",
+  "backupSummary": "{codes} código(s) QR en {pages} hoja(s) · Copia {id}",
+  "@backupSummary": {
+    "placeholders": {
+      "codes": {
+        "type": "int"
+      },
+      "pages": {
+        "type": "int"
+      },
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "backupKeepSafe": "Guardá el PDF fuera del teléfono (en tu computadora, un pendrive o la nube) o imprimilo. Sin esta copia y sin tu contraseña maestra no vas a poder recuperar tus cuentas en otro teléfono.",
+  "savePdf": "Guardar PDF",
+  "print": "Imprimir",
+  "share": "Compartir",
+  "done": "Listo",
+  "pdfPageHeader": "Keyden - Copia {id} - Hoja {page} de {pages}",
+  "@pdfPageHeader": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      },
+      "page": {
+        "type": "int"
+      },
+      "pages": {
+        "type": "int"
+      }
+    }
+  },
+  "backupFilePrefix": "keyden-copia",
+  "scanHint": "Apuntá a un código por vez y acercate hasta que ocupe casi toda la imagen.",
+  "codeRead": "Código leído.",
+  "codeDuplicate": "Ese código ya estaba leído.",
+  "codeOtherCopy": "Ese código es de otra copia (no coincide con la copia {id}…).",
+  "@codeOtherCopy": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "codeInvalid": "No es un código de Keyden o no se leyó bien.",
+  "codeConflict": "Ese código no coincide con uno ya leído: la copia puede estar alterada.",
+  "scanRestarted": "Empezamos de nuevo: escaneá cualquier código.",
+  "scanQrCodes": "Escanear códigos QR",
+  "retry": "Reintentar",
+  "scanAnyCode": "Escaneá cualquier código de la copia",
+  "codesScanned": "{received} de {total} códigos escaneados",
+  "@codesScanned": {
+    "placeholders": {
+      "received": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "missingList": "Faltan: {list}",
+  "@missingList": {
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "startOver": "Empezar de nuevo",
+  "cameraNoAccess": "No se pudo acceder a la cámara.",
+  "cameraNone": "Este teléfono no tiene cámara.",
+  "cameraPermissionDenied": "Keyden no tiene permiso para usar la cámara. Podés activarlo en Ajustes del teléfono › Aplicaciones › Keyden › Permisos, o elegir el archivo PDF.",
+  "cameraOpenFailed": "No se pudo abrir la cámara.",
+  "errTooLarge": "La copia es demasiado grande",
+  "errInvalidContent": "El contenido de la copia no es válido",
+  "errInvalidSize": "Tamaño de copia no válido",
+  "errNotKeyden": "No es una copia de Keyden",
+  "errUnsupportedVersion": "Versión de copia no compatible",
+  "errInvalidParams": "Parámetros de cifrado no válidos",
+  "errBadCompression": "Datos comprimidos no válidos",
+  "errDecompressedTooLarge": "Los datos descomprimidos superan el límite",
+  "errNotPdf": "El archivo no es un PDF válido",
+  "errPdfUnreadable": "No se pudo leer el PDF",
+  "errPdfNoPages": "El PDF no tiene páginas",
+  "errPdfNoCodes": "El PDF no contiene códigos de una copia de Keyden",
+  "errPdfForeignCodes": "Los códigos del PDF no son de esta copia o están dañados",
+  "errMissingCodes": "Faltan códigos: {list}",
+  "@errMissingCodes": {
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "errDamagedCodes": "Los códigos están dañados o mezclados con otra copia",
+  "fileReadFailed": "No se pudo leer el archivo.",
+  "notPdfOrBackup": "El archivo no es un PDF ni una copia de Keyden válida.",
+  "readingPdf": "Leyendo el PDF…",
+  "pdfProgress": "Hoja {page} leída · {received} de {total} códigos",
+  "@pdfProgress": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "received": {
+        "type": "int"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "missingCodesScan": "Faltan {count} códigos de la copia. Podés escanearlos con la cámara.",
+  "@missingCodesScan": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "readBackupAgain": "{error}. Volvé a leer la copia.",
+  "@readBackupAgain": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "enterBackupPassword": "Escribí la contraseña maestra que tenías cuando hiciste la copia.",
+  "recover": "Recuperar",
+  "decryptingBackup": "Descifrando la copia…",
+  "wrongBackupPassword": "Contraseña incorrecta (o la copia está alterada). Probá de nuevo.",
+  "savingAccounts": "Guardando tus cuentas en este teléfono…",
+  "vaultExistsNoOverwrite": "Ya existe una bóveda; no se sobrescribe.",
+  "restoreSaveFailed": "No se pudo guardar la bóveda. No se modificó nada; probá de nuevo.",
+  "importBackupTitle": "Importar copia",
+  "importChoice": "La copia tiene {count} cuenta(s).\n\n• Fusionar: añade las que faltan y actualiza las que en la copia son más recientes.\n• Reemplazar: borra las cuentas actuales y deja solo las de la copia.\n\nTu contraseña maestra actual no cambia.",
+  "@importChoice": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "replace": "Reemplazar",
+  "merge": "Fusionar",
+  "vaultReplaced": "Bóveda reemplazada: {count} cuenta(s).",
+  "@vaultReplaced": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importedSummary": "Importadas {added} nueva(s) y {updated} actualizada(s).",
+  "@importedSummary": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "updated": {
+        "type": "int"
+      }
+    }
+  },
+  "importFailed": "No se pudo importar. No se modificó nada.",
+  "legacyBackupPrompt": "Este archivo es una copia de una versión anterior. Escribí la contraseña maestra con la que se hizo.",
+  "openBackup": "Abrir copia",
+  "open": "Abrir",
+  "wrongPasswordRetry": "Contraseña incorrecta o archivo alterado. Probá de nuevo.",
+  "recoveryIntro": "Usá la copia de seguridad en PDF que exportaste con Keyden (o la hoja impresa) y la contraseña maestra que tenías al hacerla.",
+  "scanQrInfo": "Con la cámara, desde la hoja impresa o desde otra pantalla. En cualquier orden.",
+  "choosePdf": "Seleccionar archivo PDF",
+  "choosePdfInfo": "El PDF de la copia. También acepta archivos .cassaforte de versiones anteriores.",
+  "codesRead": "{received} de {total} códigos leídos",
+  "@codesRead": {
+    "placeholders": {
+      "received": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  }
+}

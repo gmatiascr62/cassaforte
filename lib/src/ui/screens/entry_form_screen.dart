@@ -67,11 +67,11 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
     if (entry == null) return [];
     return [
       if (entry.url.isNotEmpty)
-        _ExtraField(label: 'Dirección web', value: entry.url),
+        _ExtraField(label: context.l10n.fieldWebsite, value: entry.url),
       for (final f in entry.fields)
         _ExtraField(label: f.label, value: f.value, hidden: f.hidden),
       if (entry.notes.isNotEmpty)
-        _ExtraField(label: 'Notas', value: entry.notes),
+        _ExtraField(label: context.l10n.fieldNotes, value: entry.notes),
     ];
   }
 
@@ -121,16 +121,16 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
       final ok = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: Text('¿Quitar «${field.label}»?'),
-          content: const Text('Se borrará lo que escribiste en este campo.'),
+          title: Text(context.l10n.removeFieldTitle(field.label)),
+          content: Text(context.l10n.removeFieldBody),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Cancelar'),
+              child: Text(context.l10n.cancel),
             ),
             FilledButton(
               onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('Quitar'),
+              child: Text(context.l10n.remove),
             ),
           ],
         ),
@@ -182,26 +182,29 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
 
     setState(() {
       if (_type == EntryType.login) {
-        moveOut('Usuario', _username);
-        moveOut('Contraseña', _password, hidden: true);
+        moveOut(context.l10n.fieldUsername, _username);
+        moveOut(context.l10n.fieldPassword, _password, hidden: true);
       }
       for (final d in _type.details) {
-        moveOut(d.label, _details[d.key]!, hidden: d.hidden);
+        moveOut(detailLabel(context, d), _details[d.key]!, hidden: d.hidden);
       }
       _type = next;
       if (next == EntryType.login) {
-        moveIn('Usuario', _username);
-        moveIn('Contraseña', _password);
+        moveIn(context.l10n.fieldUsername, _username);
+        moveIn(context.l10n.fieldPassword, _password);
       }
       for (final d in next.details) {
-        moveIn(d.label, _details[d.key]!);
+        moveIn(detailLabel(context, d), _details[d.key]!);
       }
     });
     if (moved.isNotEmpty) {
       showMessage(
         context,
-        '${next.label}: ${moved.join(', ')} '
-        '${moved.length == 1 ? 'pasó' : 'pasaron'} a campos adicionales.',
+        context.l10n.movedToExtraFields(
+          moved.length,
+          moved.join(', '),
+          typeLabel(context, next),
+        ),
       );
     }
   }
@@ -256,7 +259,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
       // Lo escrito se conserva; se puede volver a guardar al desbloquear.
     } catch (_) {
       if (mounted) {
-        showMessage(context, 'No se pudo guardar. No se ha perdido nada.');
+        showMessage(context, context.l10n.saveFailed);
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -281,8 +284,8 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
             if (field.hidden)
               IconButton(
                 tooltip: field.revealed
-                    ? 'Ocultar ${field.label}'
-                    : 'Mostrar ${field.label}',
+                    ? context.l10n.hideField(field.label)
+                    : context.l10n.showField(field.label),
                 icon: Icon(
                   field.revealed ? Icons.visibility_off : Icons.visibility,
                 ),
@@ -290,7 +293,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                     setState(() => field.revealed = !field.revealed),
               ),
             IconButton(
-              tooltip: 'Quitar ${field.label}',
+              tooltip: context.l10n.removeField(field.label),
               icon: const Icon(Icons.close),
               onPressed: () => _confirmRemove(field),
             ),
@@ -309,8 +312,10 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
       padding: const EdgeInsets.only(bottom: 12),
       child: SecureTextField(
         controller: _details[spec.key]!,
-        label: spec.required ? '${spec.label} *' : spec.label,
-        helperText: spec.hint,
+        label: spec.required
+            ? '${detailLabel(context, spec)} *'
+            : detailLabel(context, spec),
+        helperText: detailHint(context, spec),
         obscure: obscure,
         monospace: spec.hidden && revealed,
         maxLines: spec.kind == DetailKind.address ? 3 : 1,
@@ -327,8 +332,12 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
         suffix: spec.hidden
             ? IconButton(
                 tooltip: revealed
-                    ? 'Ocultar ${spec.label.toLowerCase()}'
-                    : 'Mostrar ${spec.label.toLowerCase()}',
+                    ? context.l10n.hideField(
+                        detailLabel(context, spec).toLowerCase(),
+                      )
+                    : context.l10n.showField(
+                        detailLabel(context, spec).toLowerCase(),
+                      ),
                 icon: Icon(revealed ? Icons.visibility_off : Icons.visibility),
                 onPressed: () => setState(() {
                   if (!_revealedDetails.remove(spec.key)) {
@@ -341,26 +350,34 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
     );
   }
 
-  static String? _validateDetail(DetailSpec spec, String value) {
+  String? _validateDetail(DetailSpec spec, String value) {
+    final l = context.l10n;
     if (value.isEmpty) {
-      return spec.required ? 'Indicá el ${spec.label.toLowerCase()}.' : null;
+      if (!spec.required) return null;
+      return spec.key == 'number' ? l.enterCardNumber : l.fieldRequired;
     }
     return switch (spec.kind) {
       DetailKind.number when !RegExp(r'^[0-9 -]+$').hasMatch(value) =>
-        'Solo números.',
+        l.onlyDigits,
       DetailKind.expiry
           when !RegExp(r'^(0[1-9]|1[0-2])/([0-9]{2}|[0-9]{4})$')
               .hasMatch(value) =>
-        'Escribilo como MM/AA (por ejemplo, 08/29).',
+        l.expiryFormat,
       _ => null,
     };
   }
 
-  static String _newTitle(EntryType type) => switch (type) {
-    EntryType.login => 'Nueva sesión',
-    EntryType.card => 'Nueva tarjeta',
-    EntryType.contact => 'Nuevo contacto',
-  };
+  String _screenTitle(EntryType type, {required bool editing}) {
+    final l = context.l10n;
+    return switch ((type, editing)) {
+      (EntryType.login, false) => l.newLogin,
+      (EntryType.card, false) => l.newCard,
+      (EntryType.contact, false) => l.newContact,
+      (EntryType.login, true) => l.editLogin,
+      (EntryType.card, true) => l.editCard,
+      (EntryType.contact, true) => l.editContact,
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -373,13 +390,11 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
       canPop: !locked,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(
-            editing ? 'Editar ${_type.label.toLowerCase()}' : _newTitle(_type),
-          ),
+          title: Text(_screenTitle(_type, editing: editing)),
           actions: [
             TextButton(
               onPressed: _saving ? null : _save,
-              child: const Text('Guardar'),
+              child: Text(context.l10n.save),
             ),
           ],
         ),
@@ -396,8 +411,8 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                       DropdownButtonFormField<EntryType>(
                         key: const ValueKey('entry-type'),
                         initialValue: _type,
-                        decoration: const InputDecoration(
-                          labelText: 'Tipo',
+                        decoration: InputDecoration(
+                          labelText: context.l10n.entryType,
                           border: OutlineInputBorder(),
                         ),
                         items: [
@@ -408,7 +423,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                                 children: [
                                   Icon(entryTypeIcon(type), size: 20),
                                   const SizedBox(width: 12),
-                                  Text(type.label),
+                                  Text(typeLabel(context, type)),
                                 ],
                               ),
                             ),
@@ -420,23 +435,22 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                       const SizedBox(height: 12),
                       SecureTextField(
                         controller: _title,
-                        label: 'Nombre *',
+                        label: context.l10n.nameRequiredLabel,
                         helperText: switch (_type) {
-                          EntryType.login =>
-                            'Por ejemplo: Banco, Correo, Netflix…',
-                          EntryType.card => 'Por ejemplo: Visa Banco Nación',
+                          EntryType.login => context.l10n.nameHintLogin,
+                          EntryType.card => context.l10n.nameHintCard,
                           EntryType.contact => null,
                         },
                         textInputAction: TextInputAction.next,
                         validator: (v) => (v == null || v.trim().isEmpty)
-                            ? 'Indicá un nombre.'
+                            ? context.l10n.enterName
                             : null,
                       ),
                       const SizedBox(height: 12),
                       if (login) ...[
                         SecureTextField(
                           controller: _username,
-                          label: 'Usuario',
+                          label: context.l10n.fieldUsername,
                           keyboardType: TextInputType.emailAddress,
                           textInputAction: TextInputAction.next,
                         ),
@@ -447,12 +461,12 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                       if (login)
                         SecureTextField(
                           controller: _password,
-                          label: 'Contraseña *',
+                          label: context.l10n.passwordRequiredLabel,
                           obscure: !_visible,
                           monospace: _visible,
                           textInputAction: TextInputAction.done,
                           validator: (v) => (v == null || v.isEmpty)
-                              ? 'Indicá la contraseña.'
+                              ? context.l10n.enterPassword
                               : null,
                           suffix: VisibilityToggle(
                             visible: _visible,
@@ -468,13 +482,13 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                             TextButton.icon(
                               onPressed: _addField,
                               icon: const Icon(Icons.add),
-                              label: const Text('Añadir campo'),
+                              label: Text(context.l10n.addField),
                             ),
                             if (login)
                               TextButton.icon(
                                 onPressed: _generate,
                                 icon: const Icon(Icons.auto_awesome),
-                                label: const Text('Generar contraseña'),
+                                label: Text(context.l10n.generatePassword),
                               ),
                           ],
                         ),
@@ -483,7 +497,9 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                       FilledButton.icon(
                         onPressed: _saving ? null : _save,
                         icon: const Icon(Icons.save_outlined),
-                        label: Text(_saving ? 'Guardando…' : 'Guardar'),
+                        label: Text(
+                          _saving ? context.l10n.saving : context.l10n.save,
+                        ),
                       ),
                     ],
                   ),
@@ -519,7 +535,7 @@ class _NewFieldDialogState extends State<_NewFieldDialog> {
   void _submit() {
     final name = _name.text.trim();
     if (name.isEmpty) {
-      setState(() => _error = 'Escribí un nombre.');
+      setState(() => _error = context.l10n.enterFieldName);
       return;
     }
     Navigator.of(context).pop((label: name, hidden: _hidden));
@@ -528,7 +544,7 @@ class _NewFieldDialogState extends State<_NewFieldDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Nuevo campo'),
+      title: Text(context.l10n.newField),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -542,8 +558,8 @@ class _NewFieldDialogState extends State<_NewFieldDialog> {
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => _submit(),
             decoration: InputDecoration(
-              labelText: 'Nombre del campo',
-              hintText: 'Ej.: PIN, Número de cliente',
+              labelText: context.l10n.fieldNameLabel,
+              hintText: context.l10n.fieldNameHint,
               errorText: _error,
               border: const OutlineInputBorder(),
             ),
@@ -554,16 +570,16 @@ class _NewFieldDialogState extends State<_NewFieldDialog> {
             onChanged: (v) => setState(() => _hidden = v ?? false),
             contentPadding: EdgeInsets.zero,
             controlAffinity: ListTileControlAffinity.leading,
-            title: const Text('Ocultarlo como una contraseña'),
+            title: Text(context.l10n.hideLikePassword),
           ),
         ],
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancelar'),
+          child: Text(context.l10n.cancel),
         ),
-        FilledButton(onPressed: _submit, child: const Text('Añadir')),
+        FilledButton(onPressed: _submit, child: Text(context.l10n.add)),
       ],
     );
   }

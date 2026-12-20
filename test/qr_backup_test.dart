@@ -181,9 +181,9 @@ void main() {
       final codes = await exportCodes(sampleAccounts(50));
       // Como readPdf: si a una resolución falta algún código (al detector
       // de ZXing le cuesta algún QR con un tamaño de módulo concreto), se
-      // relee a otra.
+      // relee a otra (las mismas tres que la app).
       final found = <String>{};
-      for (final dpi in const [150.0, 300.0]) {
+      for (final dpi in const [150.0, 300.0, 200.0]) {
         final page = renderPages(codes, dpi: dpi).first;
         final w = page.width, h = page.height;
         final dx = (37 * dpi / 150).round(), dy = (53 * dpi / 150).round();
@@ -374,7 +374,7 @@ void main() {
         final codes = await exportCodes(entries);
         final assembler = BackupAssembler();
         // Como readPdf: relee a otra resolución si falta algún código.
-        for (final dpi in const [150.0, 300.0]) {
+        for (final dpi in const [150.0, 300.0, 200.0]) {
           for (final page in renderPages(codes, dpi: dpi)) {
             QrImageReader.readAll(page).forEach(assembler.add);
           }

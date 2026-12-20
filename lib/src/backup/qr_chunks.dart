@@ -63,7 +63,7 @@ class QrChunk {
     if (payload.isEmpty) throw ArgumentError('Copia vacía');
     final total = (payload.length + maxDataPerChunk - 1) ~/ maxDataPerChunk;
     if (total > maxChunks) {
-      throw const BackupFormatException('La copia es demasiado grande');
+      throw const BackupFormatException(BackupError.tooLarge);
     }
     final size = (payload.length + total - 1) ~/ total;
     final id = copyIdOf(payload);
@@ -270,10 +270,7 @@ class BackupAssembler {
   /// identificador de la copia. Lanza [BackupFormatException].
   Uint8List assemble() {
     if (!isComplete) {
-      throw BackupFormatException(
-        'Faltan códigos: ${missing.take(10).join(', ')}'
-        '${missing.length > 10 ? '…' : ''}',
-      );
+      throw BackupFormatException(BackupError.missingCodes, missing: missing);
     }
     final out = BytesBuilder(copy: false);
     for (var i = 0; i < _total!; i++) {
@@ -282,9 +279,7 @@ class BackupAssembler {
     final payload = out.takeBytes();
     if (payload.length > QrBackupCipher.maxPayloadBytes ||
         !QrChunk._equal(QrChunk.copyIdOf(payload), _copyId!)) {
-      throw const BackupFormatException(
-        'Los códigos están dañados o mezclados con otra copia',
-      );
+      throw const BackupFormatException(BackupError.damagedCodes);
     }
     return payload;
   }

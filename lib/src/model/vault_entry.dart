@@ -219,14 +219,17 @@ class VaultEntry {
 
   /// Coincidencia de búsqueda sin distinguir mayúsculas. No busca en la
   /// contraseña ni en los datos ocultos (número de tarjeta, código…).
-  bool matches(String query) {
+  /// [typeLabel] es el nombre del tipo en el idioma de la app (para buscar
+  /// «tarjeta» o «card»).
+  bool matches(String query, {String? typeLabel}) {
     final q = query.trim().toLowerCase();
     if (q.isEmpty) return true;
     return title.toLowerCase().contains(q) ||
         url.toLowerCase().contains(q) ||
         username.toLowerCase().contains(q) ||
         notes.toLowerCase().contains(q) ||
-        (type != EntryType.login && type.label.toLowerCase().contains(q)) ||
+        (type != EntryType.login &&
+            (typeLabel ?? type.label).toLowerCase().contains(q)) ||
         type.details.any(
           (d) => !d.hidden && detail(d.key).toLowerCase().contains(q),
         ) ||
@@ -239,10 +242,12 @@ class VaultEntry {
 
   /// El contacto como texto, para copiarlo entero: nombre y, en cada
   /// línea, los datos que tenga (los campos ocultos no se incluyen).
-  String contactText() => [
+  /// [label] da el nombre de cada dato en el idioma de la app.
+  String contactText([String Function(DetailSpec spec)? label]) => [
     title,
     for (final d in type.details)
-      if (!d.hidden && detail(d.key).isNotEmpty) '${d.label}: ${detail(d.key)}',
+      if (!d.hidden && detail(d.key).isNotEmpty)
+        '${label?.call(d) ?? d.label}: ${detail(d.key)}',
     for (final f in fields)
       if (!f.hidden && f.value.isNotEmpty) '${f.label}: ${f.value}',
   ].join('\n');

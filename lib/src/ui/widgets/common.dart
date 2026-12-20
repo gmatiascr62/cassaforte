@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../../l10n/app_localizations.dart';
+import '../../backup/qr_backup_cipher.dart';
 import '../../model/vault_entry.dart';
 import '../app_scope.dart';
+import '../qr_scanner.dart';
 
 /// Limita el ancho del contenido en pantallas grandes o en horizontal.
 class CenteredBody extends StatelessWidget {
@@ -103,7 +106,7 @@ class VisibilityToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return IconButton(
-      tooltip: visible ? 'Ocultar contraseña' : 'Mostrar contraseña',
+      tooltip: visible ? context.l10n.hidePassword : context.l10n.showPassword,
       icon: Icon(visible ? Icons.visibility_off : Icons.visibility),
       onPressed: () => onChanged(!visible),
     );
@@ -113,12 +116,6 @@ class VisibilityToggle extends StatelessWidget {
 /// Aviso destacado sobre la imposibilidad de recuperar la bóveda.
 class RecoveryWarning extends StatelessWidget {
   const RecoveryWarning({super.key});
-
-  static const String text =
-      'Keyden no guarda tu contraseña maestra ni tiene copias en la nube. '
-      'Si la olvidas, o si se pierden los datos del móvil (al desinstalar la '
-      'aplicación, borrar sus datos, restablecer o perder el teléfono), '
-      'no habrá forma de recuperar tus contraseñas.';
 
   @override
   Widget build(BuildContext context) {
@@ -135,7 +132,7 @@ class RecoveryWarning extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                text,
+                context.l10n.recoveryWarning,
                 style: TextStyle(color: scheme.onErrorContainer),
               ),
             ),
@@ -157,7 +154,7 @@ void showMessage(BuildContext context, String message) {
 Future<void> copySecret(
   BuildContext context,
   String value, {
-  String what = 'Contraseña copiada',
+  String? what,
 }) async {
   final scope = AppScope.read(context);
   scope.session.registerActivity();
@@ -169,8 +166,7 @@ Future<void> copySecret(
       : '${after.inSeconds} s';
   showMessage(
     context,
-    '$what. Se borrará del portapapeles en $when '
-    'si no copias otra cosa.',
+    context.l10n.copiedWillClear(what ?? context.l10n.passwordCopied, when),
   );
 }
 
@@ -179,14 +175,14 @@ Future<String?> showPasswordPrompt(
   BuildContext context, {
   required String title,
   required String message,
-  String confirmLabel = 'Aceptar',
+  String? confirmLabel,
 }) {
   return showDialog<String>(
     context: context,
     builder: (_) => _PasswordPromptDialog(
       title: title,
       message: message,
-      confirmLabel: confirmLabel,
+      confirmLabel: confirmLabel ?? context.l10n.ok,
     ),
   );
 }
@@ -235,7 +231,7 @@ class _PasswordPromptDialogState extends State<_PasswordPromptDialog> {
             const SizedBox(height: 16),
             SecureTextField(
               controller: _controller,
-              label: 'Contraseña maestra',
+              label: context.l10n.masterPassword,
               obscure: !_visible,
               autofocus: true,
               textInputAction: TextInputAction.done,
@@ -251,7 +247,7 @@ class _PasswordPromptDialogState extends State<_PasswordPromptDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancelar'),
+          child: Text(context.l10n.cancel),
         ),
         FilledButton(onPressed: _submit, child: Text(widget.confirmLabel)),
       ],
@@ -281,4 +277,78 @@ String maskCardNumber(String number) {
   return digits.length <= 4
       ? '••••'
       : '•••• ${digits.substring(digits.length - 4)}';
+}
+
+/// Textos de la app en el idioma elegido: `context.l10n.algo`.
+extension L10nContext on BuildContext {
+  AppLocalizations get l10n => AppLocalizations.of(this);
+}
+
+/// Nombre de cada tipo en el idioma de la app.
+String typeLabel(BuildContext context, EntryType type) => switch (type) {
+  EntryType.login => context.l10n.typeLogin,
+  EntryType.card => context.l10n.typeCard,
+  EntryType.contact => context.l10n.typeContact,
+};
+
+/// Nombre de un dato propio de un tipo, en el idioma de la app.
+String detailLabel(BuildContext context, DetailSpec spec) {
+  final l = context.l10n;
+  return switch (spec.key) {
+    'number' => l.fieldCardNumber,
+    'expiry' => l.fieldExpiry,
+    'holder' => l.fieldHolder,
+    'cvv' => l.fieldCvv,
+    'phone' => l.fieldPhone,
+    'email' => l.fieldEmail,
+    'address' => l.fieldAddress,
+    _ => spec.label,
+  };
+}
+
+/// Ayuda debajo de un dato propio (p. ej., «MM/AA»), o `null`.
+String? detailHint(BuildContext context, DetailSpec spec) => switch (spec.key) {
+  'expiry' => context.l10n.fieldExpiryHint,
+  'cvv' => context.l10n.fieldCvvHint,
+  _ => null,
+};
+
+/// El contacto entero como texto, con los nombres de los datos en el idioma
+/// de la app.
+String contactText(BuildContext context, VaultEntry entry) =>
+    entry.contactText((spec) => detailLabel(context, spec));
+
+/// Por qué no se pudo usar la cámara, en el idioma de la app.
+String scannerErrorText(BuildContext context, QrScannerError error) {
+  final l = context.l10n;
+  return switch (error) {
+    QrScannerError.noAccess => l.cameraNoAccess,
+    QrScannerError.noCamera => l.cameraNone,
+    QrScannerError.permissionDenied => l.cameraPermissionDenied,
+    QrScannerError.openFailed => l.cameraOpenFailed,
+  };
+}
+
+/// Por qué no se pudo leer una copia, en el idioma de la app.
+String backupErrorText(BuildContext context, BackupFormatException e) {
+  final l = context.l10n;
+  return switch (e.error) {
+    BackupError.tooLarge => l.errTooLarge,
+    BackupError.invalidContent => l.errInvalidContent,
+    BackupError.invalidSize => l.errInvalidSize,
+    BackupError.notKeyden => l.errNotKeyden,
+    BackupError.unsupportedVersion => l.errUnsupportedVersion,
+    BackupError.invalidParams => l.errInvalidParams,
+    BackupError.badCompression => l.errBadCompression,
+    BackupError.decompressedTooLarge => l.errDecompressedTooLarge,
+    BackupError.notPdf => l.errNotPdf,
+    BackupError.pdfUnreadable => l.errPdfUnreadable,
+    BackupError.pdfNoPages => l.errPdfNoPages,
+    BackupError.pdfNoCodes => l.errPdfNoCodes,
+    BackupError.pdfForeignCodes => l.errPdfForeignCodes,
+    BackupError.missingCodes => l.errMissingCodes(
+      '${e.missing.take(10).join(', ')}${e.missing.length > 10 ? '…' : ''}',
+    ),
+    BackupError.damagedCodes => l.errDamagedCodes,
+  };
 }

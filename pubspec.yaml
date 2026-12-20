@@ -12,6 +12,8 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+  # Textos traducidos (español e inglés), generados con gen-l10n.
+  intl: ^0.20.2
   # Primitivas criptográficas probadas (Argon2id, AES-256-GCM).
   cryptography: ^2.9.0
   # Ruta del directorio privado de la aplicación.
@@ -29,3 +31,4 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  generate: true

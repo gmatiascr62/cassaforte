@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:cassaforte/src/backup/backup_pdf.dart';
 import 'package:cassaforte/src/backup/qr_backup_cipher.dart';
 import 'package:cassaforte/src/backup/qr_backup_service.dart';
 import 'package:cassaforte/src/backup/qr_chunks.dart';
@@ -169,6 +170,7 @@ class FakeBackupFiles implements BackupFiles {
   Uint8List? toOpen;
 
   String? savedMime;
+  String? savedName;
   Uint8List? printed;
   Uint8List? shared;
 
@@ -180,6 +182,7 @@ class FakeBackupFiles implements BackupFiles {
   }) async {
     saved = Uint8List.fromList(bytes);
     savedMime = mimeType;
+    savedName = suggestedName;
     return true;
   }
 
@@ -237,15 +240,22 @@ class TestQrBackupService extends QrBackupService {
   @override
   Future<PdfBackup> createPdf(
     List<VaultEntry> entries,
-    String masterPassword,
-  ) async => last = await super.createPdf(entries, masterPassword);
+    String masterPassword, {
+    PdfPageHeader? pageHeader,
+    String fileNamePrefix = 'keyden-copia',
+  }) async => last = await super.createPdf(
+    entries,
+    masterPassword,
+    pageHeader: pageHeader,
+    fileNamePrefix: fileNamePrefix,
+  );
 }
 
 /// Cámara simulada: la prueba «muestra» códigos con [show].
 class FakeQrScanner implements QrScanner {
   void Function(String)? _onCode;
   bool started = false;
-  String? failWith;
+  QrScannerError? failWith;
 
   @override
   Future<void> start(void Function(String text) onCode) async {

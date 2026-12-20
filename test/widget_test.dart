@@ -1,8 +1,12 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:cassaforte/src/crypto/vault_cipher.dart';
 import 'package:cassaforte/src/legal/terms.dart';
 import 'package:cassaforte/src/model/vault_entry.dart';
 import 'package:cassaforte/src/security/biometric_unlock.dart';
 import 'package:cassaforte/src/security/clipboard_guard.dart';
+import 'package:cassaforte/src/session/unlock_timer_settings.dart';
 import 'package:cassaforte/src/session/vault_session.dart';
 import 'package:cassaforte/src/ui/cassaforte_app.dart';
 import 'package:flutter/material.dart';
@@ -37,6 +41,7 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpWidget(
       CassaforteApp(
+        locale: const Locale('es'),
         session: session,
         clipboard: clipboard,
         biometric: BiometricUnlock(
@@ -189,6 +194,7 @@ void main() {
     );
     await tester.pumpWidget(
       CassaforteApp(
+        locale: const Locale('es'),
         session: session,
         clipboard: ClipboardGuard(clipboard: FakeClipboard()),
         biometric: BiometricUnlock(
@@ -249,6 +255,7 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpWidget(
       CassaforteApp(
+        locale: const Locale('es'),
         session: session,
         clipboard: ClipboardGuard(clipboard: FakeClipboard()),
         biometric: BiometricUnlock(
@@ -293,15 +300,19 @@ void main() {
     WidgetTester tester,
     FakeBiometricPlatform platform, {
     FakeClipboard? clipboard,
+    DateTime Function()? now,
+    UnlockTimerSettings? unlockTimer,
   }) async {
     final session = VaultSession(
       store: MemoryVaultStore(),
       cipher: VaultCipher(keyDerivation: FakeKdf()),
       newKdfParams: fastKdfParams,
+      now: now,
     );
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpWidget(
       CassaforteApp(
+        locale: const Locale('es'),
         session: session,
         clipboard: ClipboardGuard(clipboard: clipboard ?? FakeClipboard()),
         biometric: BiometricUnlock(
@@ -310,6 +321,7 @@ void main() {
         ),
         backupFiles: FakeBackupFiles(),
         terms: await acceptedTerms(),
+        unlockTimer: unlockTimer,
       ),
     );
     await session.initialize();
@@ -609,6 +621,7 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpWidget(
       CassaforteApp(
+        locale: const Locale('es'),
         session: session,
         clipboard: ClipboardGuard(clipboard: FakeClipboard()),
         biometric: BiometricUnlock(
@@ -873,5 +886,166 @@ void main() {
       session.lock();
       await tester.pump(const Duration(seconds: 5));
     });
+  });
+
+  group('Cronómetro de desbloqueo', () {
+    void leave(WidgetTester tester) {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    }
+
+    void comeBack(WidgetTester tester) {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    }
+
+    /// Reloj de prueba: avanza junto con los temporizadores de la prueba.
+    late DateTime clock;
+    Future<void> advance(WidgetTester tester, Duration d) async {
+      clock = clock.add(d);
+      await tester.pump(d);
+    }
+
+    setUp(() => clock = DateTime.utc(2026, 12, 13, 12));
+
+    Future<VaultSession> open(
+      WidgetTester tester, {
+      UnlockTimerSettings? settings,
+    }) => openVaultWith(
+      tester,
+      FakeBiometricPlatform()..status = BiometricAvailability.unsupported,
+      now: () => clock,
+      unlockTimer: settings,
+    );
+
+    testWidgets('se puede salir y volver sin desbloquear hasta que termina', (
+      tester,
+    ) async {
+      final session = await open(tester);
+      // Está a la izquierda del generador de contraseñas.
+      final timerX = tester
+          .getCenter(find.byTooltip('Desbloquear por 5 minutos'))
+          .dx;
+      final generatorX = tester
+          .getCenter(find.byTooltip('Generador de contraseñas'))
+          .dx;
+      expect(timerX, lessThan(generatorX));
+
+      await tester.tap(find.byTooltip('Desbloquear por 5 minutos'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Desbloqueada por 5 minutos'), findsOneWidget);
+      expect(find.text('5:00'), findsOneWidget);
+
+      // Salir y volver no bloquea.
+      leave(tester);
+      await tester.pump();
+      comeBack(tester);
+      await tester.pump();
+      expect(session.status, VaultStatus.unlocked);
+
+      // Tampoco se bloquea por inactividad (2 minutos) mientras corre.
+      await advance(tester, const Duration(minutes: 2));
+      expect(session.status, VaultStatus.unlocked);
+      expect(find.text('3:00'), findsOneWidget);
+
+      // Termina mientras está fuera de la app: vuelve el bloqueo.
+      leave(tester);
+      await tester.pump();
+      expect(session.status, VaultStatus.unlocked);
+      await advance(tester, const Duration(minutes: 3));
+      expect(session.status, VaultStatus.locked);
+      comeBack(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('La bóveda está bloqueada.'), findsOneWidget);
+    });
+
+    testWidgets('si termina mientras se usa, se bloquea al salir', (
+      tester,
+    ) async {
+      final session = await open(tester);
+      await tester.tap(find.byTooltip('Desbloquear por 5 minutos'));
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 5; i++) {
+        await advance(tester, const Duration(minutes: 1));
+        session.registerActivity();
+      }
+      await tester.pump();
+      expect(session.status, VaultStatus.unlocked);
+      expect(find.byTooltip('Desbloquear por 5 minutos'), findsOneWidget);
+
+      leave(tester);
+      await tester.pump();
+      expect(session.status, VaultStatus.locked);
+      comeBack(tester);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('tocarlo de nuevo vuelve al bloqueo normal', (tester) async {
+      final session = await open(tester);
+      await tester.tap(find.byTooltip('Desbloquear por 5 minutos'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('keep-unlocked-active')));
+      await tester.pumpAndSettle();
+      expect(find.text('Volvió el bloqueo normal.'), findsOneWidget);
+      leave(tester);
+      await tester.pump();
+      expect(session.status, VaultStatus.locked);
+      comeBack(tester);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('si Android congeló la app y se venció, al volver se bloquea', (
+      tester,
+    ) async {
+      final session = await open(tester);
+      await tester.tap(find.byTooltip('Desbloquear por 5 minutos'));
+      await tester.pumpAndSettle();
+      leave(tester);
+      await tester.pump();
+      // El reloj avanza pero el temporizador de la app no llega a correr.
+      clock = clock.add(const Duration(minutes: 6));
+      comeBack(tester);
+      await tester.pump();
+      expect(session.status, VaultStatus.locked);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('la duración se elige en Ajustes y se guarda', (tester) async {
+      final store = MemoryVaultStore();
+      final settings = UnlockTimerSettings(store);
+      final session = await open(tester, settings: settings);
+      await tester.tap(find.byTooltip('Ajustes y copias'));
+      await tester.pumpAndSettle();
+      expect(find.text('Cronómetro de desbloqueo'), findsOneWidget);
+      expect(find.textContaining('5 minutos.'), findsOneWidget);
+      await tester.tap(find.text('Cronómetro de desbloqueo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('15 minutos'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('15 minutos.'), findsOneWidget);
+
+      // Se recuerda al volver a abrir la app.
+      final reloaded = UnlockTimerSettings(store);
+      await reloaded.load();
+      expect(reloaded.duration, const Duration(minutes: 15));
+
+      tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Desbloquear por 15 minutos'));
+      await tester.pumpAndSettle();
+      expect(find.text('15:00'), findsOneWidget);
+      session.lock();
+      await tester.pumpAndSettle();
+    });
+  });
+
+  test('un ajuste del cronómetro dañado o desconocido usa 5 minutos', () async {
+    for (final content in ['{', '{"minutes": 7}', '[]']) {
+      final store = MemoryVaultStore();
+      await store.writeAtomic(Uint8List.fromList(utf8.encode(content)));
+      final settings = UnlockTimerSettings(store);
+      await settings.load();
+      expect(settings.duration, const Duration(minutes: 5));
+    }
   });
 }

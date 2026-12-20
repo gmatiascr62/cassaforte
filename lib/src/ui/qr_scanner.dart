@@ -6,11 +6,15 @@ import 'package:flutter/material.dart';
 
 import '../backup/qr_image_reader.dart';
 
+/// Por qué no se pudo usar la cámara (la pantalla lo muestra en el idioma
+/// de la app).
+enum QrScannerError { noAccess, noCamera, permissionDenied, openFailed }
+
 class QrScannerException implements Exception {
-  const QrScannerException(this.message);
-  final String message;
+  const QrScannerException(this.error);
+  final QrScannerError error;
   @override
-  String toString() => 'QrScannerException: $message';
+  String toString() => 'QrScannerException: ${error.name}';
 }
 
 /// Lector de códigos QR con la cámara.
@@ -43,10 +47,10 @@ class CameraQrScanner implements QrScanner {
     try {
       cameras = await availableCameras();
     } on CameraException {
-      throw const QrScannerException('No se pudo acceder a la cámara.');
+      throw const QrScannerException(QrScannerError.noAccess);
     }
     if (cameras.isEmpty) {
-      throw const QrScannerException('Este teléfono no tiene cámara.');
+      throw const QrScannerException(QrScannerError.noCamera);
     }
     final camera = cameras.firstWhere(
       (c) => c.lensDirection == CameraLensDirection.back,
@@ -81,10 +85,8 @@ class CameraQrScanner implements QrScanner {
       await stop();
       throw QrScannerException(
         e.code.contains('AccessDenied') || e.code.contains('AccessRestricted')
-            ? 'Keyden no tiene permiso para usar la cámara. Podés '
-                  'activarlo en Ajustes del teléfono › Aplicaciones › '
-                  'Keyden › Permisos, o elegir el archivo PDF.'
-            : 'No se pudo abrir la cámara.',
+            ? QrScannerError.permissionDenied
+            : QrScannerError.openFailed,
       );
     }
   }

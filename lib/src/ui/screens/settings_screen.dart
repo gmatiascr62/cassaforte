@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../security/biometric_unlock.dart';
+import '../../session/unlock_timer_settings.dart';
 import '../app_scope.dart';
 import '../vault_actions.dart';
 import '../widgets/common.dart';
@@ -51,10 +52,42 @@ class _SettingsScreenState extends State<SettingsScreen> {
       await enableBiometric(context);
     } else {
       await AppScope.read(context).biometric.disable();
-      if (mounted) showMessage(context, 'Desbloqueo con huella desactivado.');
+      if (mounted) showMessage(context, context.l10n.biometricDisabled);
     }
     await _refresh();
     if (mounted) setState(() => _working = false);
+  }
+
+  Future<void> _chooseTimer() async {
+    final settings = AppScope.read(context).unlockTimer;
+    final chosen = await showDialog<Duration>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text(context.l10n.unlockTimerTitle),
+        children: [
+          RadioGroup<Duration>(
+            groupValue: settings.duration,
+            onChanged: (d) => Navigator.of(context).pop(d),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final d in UnlockTimerSettings.options)
+                  RadioListTile<Duration>(
+                    value: d,
+                    title: Text(context.l10n.minutes(d.inMinutes)),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+    if (chosen == null || chosen == settings.duration) return;
+    try {
+      await settings.setDuration(chosen);
+    } catch (_) {
+      if (mounted) showMessage(context, context.l10n.settingSaveFailed);
+    }
   }
 
   @override
@@ -62,7 +95,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final availability = _availability;
     final available = availability == BiometricAvailability.available;
     return Scaffold(
-      appBar: AppBar(title: const Text('Ajustes')),
+      appBar: AppBar(title: Text(context.l10n.settings)),
       body: SafeArea(
         child: ListView(
           children: [
@@ -70,18 +103,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const _Header('Desbloqueo'),
+                  _Header(context.l10n.unlockSection),
                   SwitchListTile(
                     secondary: const Icon(Icons.fingerprint),
-                    title: const Text('Huella o patrón del teléfono'),
+                    title: Text(context.l10n.biometricSetting),
                     subtitle: Text(
                       availability == null
-                          ? 'Comprobando…'
+                          ? context.l10n.checking
                           : available || _enabled
-                          ? 'Abrí la bóveda sin escribir la contraseña maestra. '
-                                'Si cambian las huellas del teléfono se pedirá '
-                                'la contraseña maestra.'
-                          : biometricUnavailableText(availability),
+                          ? context.l10n.biometricSettingInfo
+                          : biometricUnavailableText(context, availability),
                     ),
                     isThreeLine: true,
                     value: _enabled,
@@ -89,25 +120,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ? null
                         : _toggle,
                   ),
+                  ListenableBuilder(
+                    listenable: AppScope.of(context).unlockTimer,
+                    builder: (context, _) => ListTile(
+                      leading: const Icon(Icons.timer_outlined),
+                      title: Text(context.l10n.unlockTimerTitle),
+                      subtitle: Text(
+                        context.l10n.unlockTimerInfo(
+                          context.l10n.minutes(
+                            AppScope.of(context).unlockTimer.duration.inMinutes,
+                          ),
+                        ),
+                      ),
+                      isThreeLine: true,
+                      onTap: _chooseTimer,
+                    ),
+                  ),
                   const Divider(),
-                  const _Header('Copias de seguridad'),
+                  _Header(context.l10n.backupsSection),
                   ListTile(
                     leading: const Icon(Icons.picture_as_pdf_outlined),
-                    title: const Text('Exportar copia de seguridad'),
-                    subtitle: const Text(
-                      'PDF con códigos QR cifrados con tu contraseña '
-                      'maestra. Imprimilo o guardalo fuera del teléfono para '
-                      'no perder tus cuentas.',
-                    ),
+                    title: Text(context.l10n.exportBackup),
+                    subtitle: Text(context.l10n.exportBackupInfo),
                     onTap: () => exportPdfBackup(context),
                   ),
                   ListTile(
                     leading: const Icon(Icons.download),
-                    title: const Text('Importar copia de seguridad'),
-                    subtitle: const Text(
-                      'Fusiona o reemplaza las cuentas con las de una copia '
-                      '(PDF, códigos QR o archivo .cassaforte anterior).',
-                    ),
+                    title: Text(context.l10n.importBackup),
+                    subtitle: Text(context.l10n.importBackupInfo),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
                         builder: (_) =>
@@ -118,7 +158,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   const Divider(),
                   ListTile(
                     leading: const Icon(Icons.gavel_outlined),
-                    title: const Text('Términos de uso'),
+                    title: Text(context.l10n.termsTitle),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
                         builder: (_) => const TermsScreen(),
@@ -127,7 +167,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   ListTile(
                     leading: const Icon(Icons.info_outline),
-                    title: const Text('Seguridad y limitaciones'),
+                    title: Text(context.l10n.securityInfo),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
                         builder: (_) => const SecurityInfoScreen(),
