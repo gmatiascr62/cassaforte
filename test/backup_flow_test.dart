@@ -14,6 +14,7 @@ import 'package:cassaforte/src/security/clipboard_guard.dart';
 import 'package:cassaforte/src/session/vault_session.dart';
 import 'package:cassaforte/src/storage/vault_store.dart';
 import 'package:cassaforte/src/ui/cassaforte_app.dart';
+import 'package:cassaforte/src/ui/qr_scanner.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -22,11 +23,17 @@ import 'helpers.dart';
 const master = 'contraseña maestra 1';
 
 class Phone {
-  Phone(this.tester, {MemoryVaultStore? store, bool termsAccepted = true})
-    : store = store ?? MemoryVaultStore(),
-      termsAccepted = termsAccepted;
+  /// [locale] fija el idioma; `null` usa el del teléfono simulado.
+  Phone(
+    this.tester, {
+    MemoryVaultStore? store,
+    bool termsAccepted = true,
+    this.locale = const Locale('es'),
+  }) : store = store ?? MemoryVaultStore(),
+       termsAccepted = termsAccepted;
 
   final WidgetTester tester;
+  final Locale? locale;
   final MemoryVaultStore store;
   final bool termsAccepted;
   final files = FakeBackupFiles();
@@ -45,6 +52,7 @@ class Phone {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpWidget(
       CassaforteApp(
+        locale: locale,
         key: UniqueKey(),
         session: session,
         clipboard: ClipboardGuard(clipboard: FakeClipboard()),
@@ -252,7 +260,7 @@ void main() {
     tester,
   ) async {
     final phone = Phone(tester);
-    phone.scanner.failWith = 'Keyden no tiene permiso para usar la cámara.';
+    phone.scanner.failWith = QrScannerError.permissionDenied;
     await phone.open();
     await tap(tester, find.byType(Checkbox));
     await tap(tester, find.text('Recuperar mis contraseñas'));

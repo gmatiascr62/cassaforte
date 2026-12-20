@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../../model/vault_entry.dart';
 import '../../session/vault_session.dart';
@@ -54,15 +55,16 @@ class _EntryDetailScreenState extends State<EntryDetailScreen> {
       context: context,
       builder: (context) => AlertDialog(
         icon: const Icon(Icons.delete_outline),
-        title: Text('¿Eliminar ${_noun(entry.type)}?'),
-        content: Text(
-          'Se eliminará «${entry.title}» de la bóveda. '
-          'Esta acción no se puede deshacer.',
-        ),
+        title: Text(switch (entry.type) {
+          EntryType.login => context.l10n.deleteLoginTitle,
+          EntryType.card => context.l10n.deleteCardTitle,
+          EntryType.contact => context.l10n.deleteContactTitle,
+        }),
+        content: Text(context.l10n.deleteBody(entry.title)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancelar'),
+            child: Text(context.l10n.cancel),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
@@ -70,7 +72,7 @@ class _EntryDetailScreenState extends State<EntryDetailScreen> {
               foregroundColor: Theme.of(context).colorScheme.onError,
             ),
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Eliminar'),
+            child: Text(context.l10n.delete),
           ),
         ],
       ),
@@ -80,12 +82,12 @@ class _EntryDetailScreenState extends State<EntryDetailScreen> {
     try {
       await session.deleteEntry(entry.id);
       if (!mounted) return;
-      showMessage(context, 'Eliminado: «${entry.title}».');
+      showMessage(context, context.l10n.deleted(entry.title));
       Navigator.of(context).pop();
     } on VaultLockedException {
       // La pantalla se cierra al bloquearse.
     } catch (_) {
-      if (mounted) showMessage(context, 'No se pudo eliminar.');
+      if (mounted) showMessage(context, context.l10n.deleteFailed);
     }
   }
 
@@ -95,7 +97,7 @@ class _EntryDetailScreenState extends State<EntryDetailScreen> {
     if (entry == null) {
       return Scaffold(
         appBar: AppBar(),
-        body: const Center(child: Text('Ya no existe.')),
+        body: Center(child: Text(context.l10n.entryGone)),
       );
     }
     final theme = Theme.of(context);
@@ -104,12 +106,12 @@ class _EntryDetailScreenState extends State<EntryDetailScreen> {
         title: Text(entry.title, overflow: TextOverflow.ellipsis),
         actions: [
           IconButton(
-            tooltip: 'Editar',
+            tooltip: context.l10n.edit,
             icon: const Icon(Icons.edit_outlined),
             onPressed: () => _edit(entry),
           ),
           IconButton(
-            tooltip: 'Eliminar',
+            tooltip: context.l10n.delete,
             icon: const Icon(Icons.delete_outline),
             onPressed: () => _delete(entry),
           ),
@@ -122,20 +124,20 @@ class _EntryDetailScreenState extends State<EntryDetailScreen> {
             CenteredBody(
               child: Column(
                 children: [
-                  _Field(label: 'Nombre', value: entry.title),
+                  _Field(label: context.l10n.fieldName, value: entry.title),
                   if (entry.username.isNotEmpty)
                     _Field(
-                      label: 'Usuario',
+                      label: context.l10n.fieldUsername,
                       value: entry.username,
                       trailing: _copyButton(
                         entry.username,
-                        'Copiar usuario',
-                        'Usuario copiado',
+                        context.l10n.copyUsername,
+                        context.l10n.usernameCopied,
                       ),
                     ),
                   // Cuentas guardadas con versiones anteriores.
                   if (entry.url.isNotEmpty)
-                    _Field(label: 'Dirección web', value: entry.url),
+                    _Field(label: context.l10n.fieldWebsite, value: entry.url),
                   for (final spec in entry.type.details)
                     if (entry.detail(spec.key).isNotEmpty)
                       _detailField(entry, spec),
@@ -152,8 +154,8 @@ class _EntryDetailScreenState extends State<EntryDetailScreen> {
                           if (field.hidden)
                             IconButton(
                               tooltip: _revealed.contains(i)
-                                  ? 'Ocultar ${field.label}'
-                                  : 'Mostrar ${field.label}',
+                                  ? context.l10n.hideField(field.label)
+                                  : context.l10n.showField(field.label),
                               icon: Icon(
                                 _revealed.contains(i)
                                     ? Icons.visibility_off
@@ -169,18 +171,18 @@ class _EntryDetailScreenState extends State<EntryDetailScreen> {
                             ),
                           _copyButton(
                             field.value,
-                            'Copiar ${field.label}',
-                            '${field.label}: copiado',
+                            context.l10n.copyField(field.label),
+                            context.l10n.fieldCopied(field.label),
                           ),
                         ],
                       ),
                     ),
                   if (entry.notes.isNotEmpty)
-                    _Field(label: 'Notas', value: entry.notes),
+                    _Field(label: context.l10n.fieldNotes, value: entry.notes),
                   // La contraseña siempre va al final.
                   if (entry.type == EntryType.login)
                     _Field(
-                      label: 'Contraseña',
+                      label: context.l10n.fieldPassword,
                       value: _visible ? entry.password : '••••••••••••',
                       monospace: _visible,
                       trailing: Row(
@@ -194,7 +196,7 @@ class _EntryDetailScreenState extends State<EntryDetailScreen> {
                             },
                           ),
                           IconButton(
-                            tooltip: 'Copiar contraseña',
+                            tooltip: context.l10n.copyPassword,
                             icon: const Icon(Icons.copy),
                             onPressed: () =>
                                 copySecret(context, entry.password),
@@ -210,18 +212,22 @@ class _EntryDetailScreenState extends State<EntryDetailScreen> {
                         child: FilledButton.tonalIcon(
                           onPressed: () => copySecret(
                             context,
-                            entry.contactText(),
-                            what: 'Contacto copiado',
+                            contactText(context, entry),
+                            what: context.l10n.contactCopied,
                           ),
                           icon: const Icon(Icons.copy_all),
-                          label: const Text('Copiar contacto entero'),
+                          label: Text(context.l10n.copyWholeContact),
                         ),
                       ),
                     ),
                   Padding(
                     padding: const EdgeInsets.all(16),
                     child: Text(
-                      'Modificada: ${_formatDate(entry.updatedAt)}',
+                      context.l10n.modifiedAt(
+                        DateFormat.yMd(context.l10n.localeName)
+                            .add_Hm()
+                            .format(entry.updatedAt.toLocal()),
+                      ),
                       style: theme.textTheme.bodySmall,
                     ),
                   ),
@@ -239,8 +245,9 @@ class _EntryDetailScreenState extends State<EntryDetailScreen> {
     final value = entry.detail(spec.key);
     final revealed = _revealedDetails.contains(spec.key);
     final isNumber = spec.key == 'number';
+    final label = detailLabel(context, spec);
     return _Field(
-      label: spec.label,
+      label: label,
       value: !spec.hidden || revealed
           ? (isNumber ? groupCardNumber(value) : value)
           : (isNumber ? maskCardNumber(value) : '•••'),
@@ -251,8 +258,8 @@ class _EntryDetailScreenState extends State<EntryDetailScreen> {
           if (spec.hidden)
             IconButton(
               tooltip: revealed
-                  ? 'Ocultar ${spec.label.toLowerCase()}'
-                  : 'Mostrar ${spec.label.toLowerCase()}',
+                  ? context.l10n.hideField(label.toLowerCase())
+                  : context.l10n.showField(label.toLowerCase()),
               icon: Icon(revealed ? Icons.visibility_off : Icons.visibility),
               onPressed: () {
                 AppScope.read(context).session.registerActivity();
@@ -267,25 +274,12 @@ class _EntryDetailScreenState extends State<EntryDetailScreen> {
             // El número se copia sin espacios, como lo piden los formularios
             // de pago.
             isNumber ? value.replaceAll(RegExp(r'[ -]'), '') : value,
-            'Copiar ${spec.label.toLowerCase()}',
-            '${spec.label}: copiado',
+            context.l10n.copyField(label.toLowerCase()),
+            context.l10n.fieldCopied(label),
           ),
         ],
       ),
     );
-  }
-
-  static String _noun(EntryType type) => switch (type) {
-    EntryType.login => 'la sesión',
-    EntryType.card => 'la tarjeta',
-    EntryType.contact => 'el contacto',
-  };
-
-  static String _formatDate(DateTime utc) {
-    final d = utc.toLocal();
-    String two(int n) => n.toString().padLeft(2, '0');
-    return '${two(d.day)}/${two(d.month)}/${d.year} '
-        '${two(d.hour)}:${two(d.minute)}';
   }
 }
 

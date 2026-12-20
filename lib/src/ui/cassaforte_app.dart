@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../backup/qr_backup_service.dart';
 import '../legal/terms.dart';
 import '../security/biometric_unlock.dart';
@@ -30,6 +30,7 @@ class CassaforteApp extends StatefulWidget {
     QrScannerFactory? qrScanner,
     PasswordGenerator? generator,
     UnlockTimerSettings? unlockTimer,
+    this.locale,
   }) : _generator = generator,
        _qrBackup = qrBackup,
        _qrScanner = qrScanner,
@@ -44,6 +45,19 @@ class CassaforteApp extends StatefulWidget {
   final QrBackupService? _qrBackup;
   final QrScannerFactory? _qrScanner;
   final UnlockTimerSettings? _unlockTimer;
+
+  /// Idioma fijo (solo en pruebas). Sin él se usa el del teléfono: español
+  /// si está en español; inglés en cualquier otro caso.
+  final Locale? locale;
+
+  /// Español si el primer idioma del teléfono es español (de cualquier
+  /// país); inglés para todos los demás.
+  static Locale resolveLocale(List<Locale>? deviceLocales) =>
+      deviceLocales != null &&
+          deviceLocales.isNotEmpty &&
+          deviceLocales.first.languageCode == 'es'
+      ? const Locale('es')
+      : const Locale('en');
 
   @override
   State<CassaforteApp> createState() => _CassaforteAppState();
@@ -153,9 +167,11 @@ class _CassaforteAppState extends State<CassaforteApp> {
         debugShowCheckedModeBanner: false,
         theme: theme(Brightness.light),
         darkTheme: theme(Brightness.dark),
-        locale: const Locale('es'),
-        supportedLocales: const [Locale('es')],
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        locale: widget.locale,
+        supportedLocales: AppLocalizations.supportedLocales,
+        localeListResolutionCallback: (locales, _) =>
+            CassaforteApp.resolveLocale(locales),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
         builder: (context, child) => Listener(
           behavior: HitTestBehavior.translucent,
           onPointerDown: (_) => widget.session.registerActivity(),

@@ -7,6 +7,7 @@ import '../../backup/qr_chunks.dart';
 import '../../session/vault_session.dart';
 import '../app_scope.dart';
 import '../qr_scanner.dart';
+import '../widgets/common.dart';
 
 /// Escanea con la cámara los códigos QR de una copia impresa o en pantalla,
 /// en cualquier orden, hasta tenerlos todos.
@@ -23,10 +24,10 @@ class _QrScanScreenState extends State<QrScanScreen> {
   QrScanner? _scanner;
   bool _running = false;
   bool _resumed = true;
-  String? _error;
-  String _message =
-      'Apuntá a un código por vez y acercate hasta que ocupe casi toda la '
-      'imagen.';
+  QrScannerError? _error;
+
+  /// Último aviso; sin él se muestra cómo apuntar.
+  String? _message;
   late final AppLifecycleListener _lifecycle;
 
   BackupAssembler get _asm => widget.assembler;
@@ -79,7 +80,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
     } on QrScannerException catch (e) {
       _running = false;
       _scanner = null;
-      if (mounted) setState(() => _error = e.message);
+      if (mounted) setState(() => _error = e.error);
     }
   }
 
@@ -94,16 +95,15 @@ class _QrScanScreenState extends State<QrScanScreen> {
     if (!mounted) return;
     final status = _asm.add(text);
     setState(() {
+      final l = context.l10n;
       _message = switch (status) {
-        ChunkStatus.added => 'Código leído.',
-        ChunkStatus.duplicate => 'Ese código ya estaba leído.',
-        ChunkStatus.otherCopy =>
-          'Ese código es de otra copia (no coincide con la copia '
-              '${_asm.copyIdHex?.substring(0, 4)}…).',
-        ChunkStatus.invalid => 'No es un código de Keyden o no se leyó bien.',
-        ChunkStatus.conflict =>
-          'Ese código no coincide con uno ya leído: la copia puede estar '
-              'alterada.',
+        ChunkStatus.added => l.codeRead,
+        ChunkStatus.duplicate => l.codeDuplicate,
+        ChunkStatus.otherCopy => l.codeOtherCopy(
+          _asm.copyIdHex?.substring(0, 4) ?? '',
+        ),
+        ChunkStatus.invalid => l.codeInvalid,
+        ChunkStatus.conflict => l.codeConflict,
       };
     });
     if (status == ChunkStatus.added) {
@@ -118,7 +118,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
   void _reset() {
     setState(() {
       _asm.reset();
-      _message = 'Empezamos de nuevo: escaneá cualquier código.';
+      _message = context.l10n.scanRestarted;
     });
   }
 
@@ -135,7 +135,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
     final total = _asm.total;
     final missing = _asm.missing;
     return Scaffold(
-      appBar: AppBar(title: const Text('Escanear códigos QR')),
+      appBar: AppBar(title: Text(context.l10n.scanQrCodes)),
       body: SafeArea(
         child: Column(
           children: [
@@ -153,14 +153,17 @@ class _QrScanScreenState extends State<QrScanScreen> {
                               color: theme.colorScheme.error,
                             ),
                             const SizedBox(height: 12),
-                            Text(_error!, textAlign: TextAlign.center),
+                            Text(
+                              scannerErrorText(context, _error!),
+                              textAlign: TextAlign.center,
+                            ),
                             const SizedBox(height: 16),
                             OutlinedButton(
                               onPressed: () => setState(() {
                                 _error = null;
                                 _sync();
                               }),
-                              child: const Text('Reintentar'),
+                              child: Text(context.l10n.retry),
                             ),
                           ],
                         ),
@@ -179,8 +182,8 @@ class _QrScanScreenState extends State<QrScanScreen> {
                 children: [
                   Text(
                     total == null
-                        ? 'Escaneá cualquier código de la copia'
-                        : '${_asm.received} de $total códigos escaneados',
+                        ? context.l10n.scanAnyCode
+                        : context.l10n.codesScanned(_asm.received, total),
                     style: theme.textTheme.titleMedium,
                     textAlign: TextAlign.center,
                   ),
@@ -189,12 +192,17 @@ class _QrScanScreenState extends State<QrScanScreen> {
                     LinearProgressIndicator(value: _asm.received / total),
                   ],
                   const SizedBox(height: 8),
-                  Text(_message, textAlign: TextAlign.center),
+                  Text(
+                    _message ?? context.l10n.scanHint,
+                    textAlign: TextAlign.center,
+                  ),
                   if (total != null && missing.isNotEmpty) ...[
                     const SizedBox(height: 4),
                     Text(
-                      'Faltan: ${missing.take(12).join(', ')}'
-                      '${missing.length > 12 ? '…' : ''}',
+                      context.l10n.missingList(
+                        '${missing.take(12).join(', ')}'
+                        '${missing.length > 12 ? '…' : ''}',
+                      ),
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodySmall,
                     ),
@@ -203,7 +211,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
                     const SizedBox(height: 8),
                     TextButton(
                       onPressed: _reset,
-                      child: const Text('Empezar de nuevo'),
+                      child: Text(context.l10n.startOver),
                     ),
                   ],
                 ],

@@ -10,8 +10,9 @@ class TermsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final language = context.l10n.localeName;
     return Scaffold(
-      appBar: AppBar(title: const Text('Términos de uso')),
+      appBar: AppBar(title: Text(context.l10n.termsTitle)),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
@@ -21,11 +22,14 @@ class TermsScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Versión $termsVersion · $termsDate',
+                    context.l10n.termsVersion(
+                      '$termsVersion',
+                      termsDateFor(language),
+                    ),
                     style: theme.textTheme.bodySmall,
                   ),
                   const SizedBox(height: 16),
-                  for (final section in termsOfUse) ...[
+                  for (final section in termsFor(language)) ...[
                     Text(section.title, style: theme.textTheme.titleMedium),
                     const SizedBox(height: 6),
                     for (final p in section.paragraphs)

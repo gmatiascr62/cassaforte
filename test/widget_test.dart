@@ -41,6 +41,7 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpWidget(
       CassaforteApp(
+        locale: const Locale('es'),
         session: session,
         clipboard: clipboard,
         biometric: BiometricUnlock(
@@ -193,6 +194,7 @@ void main() {
     );
     await tester.pumpWidget(
       CassaforteApp(
+        locale: const Locale('es'),
         session: session,
         clipboard: ClipboardGuard(clipboard: FakeClipboard()),
         biometric: BiometricUnlock(
@@ -253,6 +255,7 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpWidget(
       CassaforteApp(
+        locale: const Locale('es'),
         session: session,
         clipboard: ClipboardGuard(clipboard: FakeClipboard()),
         biometric: BiometricUnlock(
@@ -309,6 +312,7 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpWidget(
       CassaforteApp(
+        locale: const Locale('es'),
         session: session,
         clipboard: ClipboardGuard(clipboard: clipboard ?? FakeClipboard()),
         biometric: BiometricUnlock(
@@ -617,6 +621,7 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpWidget(
       CassaforteApp(
+        locale: const Locale('es'),
         session: session,
         clipboard: ClipboardGuard(clipboard: FakeClipboard()),
         biometric: BiometricUnlock(

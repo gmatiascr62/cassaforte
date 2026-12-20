@@ -7,6 +7,13 @@ import 'package:qr/qr.dart';
 import 'qr_codes.dart';
 import 'qr_page_layout.dart';
 
+/// Encabezado de cada hoja, en el idioma de la app: identificador corto de
+/// la copia, número de hoja (desde 1) y total de hojas.
+typedef PdfPageHeader = String Function(String shortId, int page, int pages);
+
+String _spanishHeader(String shortId, int page, int pages) =>
+    'Keyden - Copia $shortId - Hoja $page de $pages';
+
 /// Crea el PDF de la copia: solo códigos QR, la numeración técnica y el
 /// identificador de la copia. No incluye ningún dato de las cuentas en
 /// texto legible.
@@ -14,6 +21,7 @@ Future<Uint8List> buildBackupPdf({
   required List<String> codes,
   required String copyId,
   bool compress = true,
+  PdfPageHeader pageHeader = _spanishHeader,
 }) {
   final doc = pw.Document(
     compress: compress,
@@ -43,7 +51,7 @@ Future<Uint8List> buildBackupPdf({
               left: QrPageLayout.margin,
               top: QrPageLayout.margin,
               child: pw.Text(
-                'Keyden - Copia $shortId - Hoja ${page + 1} de $pages',
+                pageHeader(shortId, page + 1, pages),
                 style: textStyle,
               ),
             ),

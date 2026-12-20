@@ -55,6 +55,7 @@ class _UnlockScreenState extends State<UnlockScreen> {
       _error = null;
     });
     String? error;
+    final l10n = context.l10n;
     try {
       await scope.runExternal(() => scope.biometric.unlock(scope.session));
     } on BiometricCanceledException {
@@ -62,20 +63,18 @@ class _UnlockScreenState extends State<UnlockScreen> {
     } on BiometricInvalidatedException {
       scope.pending.reenableBiometric = true;
       _biometricEnabled = false;
-      error =
-          'Cambiaron las huellas o el bloqueo de pantalla del teléfono y '
-          'Android anuló la llave por seguridad. Escribí la contraseña '
-          'maestra; después vas a poder volver a activar la huella.';
+      error = l10n.biometricInvalidated;
     } on BiometricFailedException catch (e) {
-      error = 'No se pudo usar la huella: ${e.message}';
+      final reason = e.message;
+      error = reason == null
+          ? l10n.biometricOpenFailed
+          : l10n.biometricFailed(reason);
     } on VaultCorruptedException {
-      error =
-          'El archivo de la bóveda está dañado o no es válido. '
-          'No se ha modificado.';
+      error = l10n.vaultCorrupted;
     } on VaultLockedException {
       // Se bloqueó durante el desbloqueo.
     } catch (_) {
-      error = 'No se pudo abrir la bóveda con la huella.';
+      error = l10n.biometricOpenFailed;
     }
     if (!mounted) return;
     setState(() {
@@ -95,24 +94,23 @@ class _UnlockScreenState extends State<UnlockScreen> {
   Future<void> _unlock() async {
     final password = _password.text;
     if (password.isEmpty) {
-      setState(() => _error = 'Escribe la contraseña maestra.');
+      setState(() => _error = context.l10n.typeMasterPassword);
       return;
     }
     setState(() => _error = null);
     final session = AppScope.read(context).session;
     String? error;
+    final l10n = context.l10n;
     try {
       await session.unlock(password);
     } on WrongPasswordException {
-      error = 'Contraseña incorrecta o archivo alterado.';
+      error = l10n.wrongPassword;
     } on VaultCorruptedException {
-      error =
-          'El archivo de la bóveda está dañado o no es válido. '
-          'No se ha modificado.';
+      error = l10n.vaultCorrupted;
     } on VaultLockedException {
       // Se bloqueó durante el desbloqueo (p. ej., pasó a segundo plano).
     } catch (_) {
-      error = 'No se pudo abrir la bóveda.';
+      error = l10n.openFailed;
     }
     if (!mounted) return;
     _password.clear();
@@ -145,14 +143,11 @@ class _UnlockScreenState extends State<UnlockScreen> {
                     style: theme.textTheme.headlineMedium,
                   ),
                   const SizedBox(height: 4),
-                  const Text(
-                    'La bóveda está bloqueada.',
-                    textAlign: TextAlign.center,
-                  ),
+                  Text(context.l10n.vaultLocked, textAlign: TextAlign.center),
                   const SizedBox(height: 24),
                   SecureTextField(
                     controller: _password,
-                    label: 'Contraseña maestra',
+                    label: context.l10n.masterPassword,
                     obscure: !_visible,
                     enabled: !busy,
                     autofocus: true,
@@ -179,7 +174,9 @@ class _UnlockScreenState extends State<UnlockScreen> {
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Icon(Icons.lock_open),
-                    label: Text(busy ? 'Abriendo…' : 'Desbloquear'),
+                    label: Text(
+                      busy ? context.l10n.opening : context.l10n.unlock,
+                    ),
                   ),
                   if (_biometricEnabled) ...[
                     const SizedBox(height: 12),
@@ -188,13 +185,12 @@ class _UnlockScreenState extends State<UnlockScreen> {
                           ? null
                           : _unlockWithBiometric,
                       icon: const Icon(Icons.fingerprint),
-                      label: const Text('Usar huella o patrón'),
+                      label: Text(context.l10n.useBiometric),
                     ),
                   ],
                   const SizedBox(height: 24),
                   Text(
-                    'Si olvidas la contraseña maestra no hay forma de '
-                    'recuperar la bóveda.',
+                    context.l10n.forgotMasterNoRecovery,
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodySmall,
                   ),

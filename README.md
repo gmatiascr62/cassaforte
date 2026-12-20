@@ -24,7 +24,8 @@ Gestor de contraseñas para Android, personal y **totalmente local**: sin cuenta
 - **Desbloqueo con huella o con el patrón/PIN del teléfono** (Android 11+), opcional. La contraseña maestra se sigue pidiendo para las copias y si Android invalida la llave.
 - **Copias de seguridad en PDF con códigos QR cifrados** (ver abajo): exportar desde *Ajustes* (guardar, imprimir o compartir) y recuperar en un teléfono nuevo con «Recuperar mis contraseñas», escaneando los QR con la cámara o eligiendo el PDF. Dentro de la bóveda también se puede importar una copia (fusionar o reemplazar). Los archivos `.cassaforte` de versiones anteriores se siguen pudiendo restaurar e importar.
 - **Términos de uso** (`lib/src/legal/terms.dart`): hay que aceptarlos al crear la bóveda o restaurar una copia; las bóvedas existentes los piden una vez al abrirlas (si no se aceptan, la app se vuelve a bloquear). Se pueden leer en Ajustes. Se guarda solo la versión aceptada y la fecha, sin datos personales. Cambiar `termsVersion` vuelve a pedirlos. *No son asesoramiento legal: conviene que un abogado los revise antes de publicar la app.*
-- Interfaz en español, Material 3, tema claro/oscuro, adaptada a pantallas grandes.
+- **Español e inglés**, según el idioma del teléfono, sin ajuste: si el idioma principal del teléfono es español (de cualquier país), la app está en español; en cualquier otro idioma (inglés, portugués, francés…), en inglés. Se traduce todo: pantallas, avisos, errores, Términos de uso (`termsFor` en `lib/src/legal/terms.dart`), el diálogo de huella de Android (lo arma `BiometricChannel.kt` con el mismo criterio) y el encabezado y el nombre del PDF de la copia (`keyden-copia-…` / `keyden-backup-…`). Los datos y las copias son los mismos en los dos idiomas: una copia hecha con el teléfono en español se recupera con uno en inglés, y al revés.
+- Material 3, tema claro/oscuro, adaptada a pantallas grandes.
 
 ## Diseño de seguridad
 
@@ -93,6 +94,8 @@ lib/
   src/session/vault_session.dart  estado, bloqueo, inactividad y concurrencia
   src/security/                   generador y portapapeles
   src/ui/                         pantallas y widgets
+  l10n/app_es.arb, app_en.arb     textos en español e inglés (gen-l10n;
+                                  app_localizations*.dart se generan)
 android/app/src/main/kotlin/.../MainActivity.kt   FLAG_SECURE y portapapeles nativo
 branding/                       imágenes originales del icono y la pantalla de inicio
 tool/generate_branding.py       genera los iconos y la pantalla de inicio de Android
@@ -108,13 +111,14 @@ flutter analyze
 flutter test
 ```
 
-Las pruebas (124) cubren:
+Las pruebas (132) cubren:
 
 - **Cifrado:** vector oficial de Argon2id (RFC 9106 §5.3), vector de AES-256-GCM, ida y vuelta, nonce distinto en cada cifrado, ausencia de texto en claro, clave incorrecta, alteración de cada byte del texto cifrado, del nonce y de los parámetros de la cabecera, formatos no válidos.
 - **Persistencia:** crear, guardar, editar, eliminar y reabrir desde disco; no sobrescribir una bóveda existente; escritura atómica cuando falla la escritura y con temporales huérfanos; un guardado fallido no altera el estado.
 - **Contraseña incorrecta y archivo alterado/dañado:** se rechazan sin escribir nada.
 - **Bloqueo de sesión:** bloqueo durante el desbloqueo, la creación y el guardado; guardados simultáneos; bloqueo por inactividad.
 - **Cronómetro de desbloqueo:** salir y volver sin bloquear mientras corre, sin bloqueo por inactividad durante el cronómetro y con el bloqueo de vuelta al terminar, que se bloquee en el acto si termina fuera de la app y al salir si termina mientras se usa, detectar al volver que venció con la app congelada, cortarlo a mano o con el candado, no poder activarlo bloqueada, elegir la duración en Ajustes y recordarla, y que un ajuste dañado use 5 minutos.
+- **Idioma:** elección por el idioma del teléfono (español de cualquier país → español; inglés, portugués, francés, italiano o ninguno → inglés; cuenta el idioma principal); con el teléfono en portugués aparece en inglés y en español de Argentina en español; un recorrido completo en inglés (bienvenida, Términos, crear la bóveda, añadir una tarjeta, lista, detalle, Ajustes, Seguridad, exportar el PDF y bloqueo) sin ningún texto en español en pantalla; los dos archivos de textos tienen las mismas claves; los Términos en inglés están completos; el encabezado del PDF, el nombre del archivo y los plurales en cada idioma. El resto de las pruebas de interfaz usan español.
 - **Generador** y **portapapeles** (borrado a los 2 minutos, no borrar lo copiado después, reintento al volver a primer plano).
 - **Tipos:** tarjetas y contactos se guardan y se leen con sus datos; lo anterior (formato 1, sin tipo) se lee como sesión; tipos y datos no válidos se rechazan; la búsqueda no mira datos ocultos; el texto de «Copiar contacto entero». Interfaz: crear una tarjeta (validación de número y vencimiento, número oculto en lista y detalle, copiar), crear un contacto con un campo extra y copiarlo entero, y cambiar el tipo al editar sin perder datos.
 - **Copia en PDF con QR:** exportar y restaurar 1, 20, 50 y 100 cuentas leyendo los QR de las hojas (con relectura a otra resolución) y conservando exactamente tipo, nombre, URL, usuario, contraseña, datos de tarjetas y contactos, notas, campos y fechas; 10 copias de 100 cuentas seguidas; QR desordenados y repetidos; códigos faltantes; códigos de otra copia; códigos ajenos o dañados; fragmento falsificado con suma de control válida; contraseña incorrecta; datos alterados; formatos y parámetros no válidos; bomba de compresión; ausencia de texto en claro en los QR y en el PDF; hojas desplazadas (PDF escaneado); restauración sin red (`HttpOverrides` que falla ante cualquier conexión); vectores de Base45 (RFC 9285); lectura con la cámara de fotogramas simulados (de frente, girados, en trapecio, de costado, con luz despareja, desenfoque y ruido), con un 95 % como mínimo, sin devolver nunca un texto distinto del código, una prueba que documenta que `zxing2` sin las correcciones falla en esos fotogramas, y la decodificación de fotogramas en otro isolate real (antes el cierre enviado a `Isolate.run` arrastraba el `CameraController`, que no se puede enviar, y fallaban todos los fotogramas). Interfaz: exportar → guardar/imprimir/compartir → recuperar en otro teléfono desde el PDF (con contraseña incorrecta primero), con la cámara (en desorden, repetidos, de otra copia y ajenos), sin permiso de cámara, archivos inválidos y faltantes, e importar dentro de la bóveda. Sesión: restauración atómica, sin bóveda parcial si falla la escritura y sin sobrescribir.

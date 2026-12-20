@@ -2,17 +2,19 @@ import 'package:flutter/material.dart';
 
 import '../../security/password_generator.dart';
 import '../app_scope.dart';
+import 'common.dart';
 
 /// Muestra el generador. Devuelve la contraseña elegida o `null`.
 Future<String?> showPasswordGenerator(
   BuildContext context, {
-  String actionLabel = 'Usar esta contraseña',
+  String? actionLabel,
 }) {
   return showModalBottomSheet<String>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    builder: (_) => GeneratorSheet(actionLabel: actionLabel),
+    builder: (_) =>
+        GeneratorSheet(actionLabel: actionLabel ?? context.l10n.usePassword),
   );
 }
 
@@ -67,7 +69,7 @@ class _GeneratorSheetState extends State<GeneratorSheet> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'Generador de contraseñas',
+                  context.l10n.passwordGenerator,
                   style: theme.textTheme.titleLarge,
                 ),
                 const SizedBox(height: 12),
@@ -81,7 +83,7 @@ class _GeneratorSheetState extends State<GeneratorSheet> {
                         Expanded(
                           child: SelectableText(
                             _password.isEmpty
-                                ? 'Elige al menos un tipo de carácter'
+                                ? context.l10n.chooseCharTypes
                                 : _password,
                             style: const TextStyle(
                               fontFamily: 'monospace',
@@ -90,7 +92,7 @@ class _GeneratorSheetState extends State<GeneratorSheet> {
                           ),
                         ),
                         IconButton(
-                          tooltip: 'Generar otra',
+                          tooltip: context.l10n.generateAnother,
                           icon: const Icon(Icons.refresh),
                           onPressed: () => setState(_regenerate),
                         ),
@@ -100,11 +102,11 @@ class _GeneratorSheetState extends State<GeneratorSheet> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Entropía aproximada: $bits bits',
+                  context.l10n.entropy(bits),
                   style: theme.textTheme.bodySmall,
                 ),
                 const SizedBox(height: 12),
-                Text('Longitud: ${_options.length}'),
+                Text(context.l10n.length(_options.length)),
                 Slider(
                   value: _options.length.toDouble(),
                   min: PasswordOptions.minLength.toDouble(),
@@ -116,28 +118,28 @@ class _GeneratorSheetState extends State<GeneratorSheet> {
                       _update(_options.copyWith(length: v.round())),
                 ),
                 SwitchListTile(
-                  title: const Text('Minúsculas (a-z)'),
+                  title: Text(context.l10n.lowercase),
                   value: _options.lowercase,
                   onChanged: (v) => _update(_options.copyWith(lowercase: v)),
                 ),
                 SwitchListTile(
-                  title: const Text('Mayúsculas (A-Z)'),
+                  title: Text(context.l10n.uppercase),
                   value: _options.uppercase,
                   onChanged: (v) => _update(_options.copyWith(uppercase: v)),
                 ),
                 SwitchListTile(
-                  title: const Text('Números (0-9)'),
+                  title: Text(context.l10n.digits),
                   value: _options.digits,
                   onChanged: (v) => _update(_options.copyWith(digits: v)),
                 ),
                 SwitchListTile(
-                  title: const Text('Símbolos (!#\$%…)'),
+                  title: Text(context.l10n.symbols),
                   value: _options.symbols,
                   onChanged: (v) => _update(_options.copyWith(symbols: v)),
                 ),
                 SwitchListTile(
-                  title: const Text('Evitar caracteres ambiguos'),
-                  subtitle: const Text('Excluye O, 0, o, I, l, 1 y |'),
+                  title: Text(context.l10n.avoidAmbiguous),
+                  subtitle: Text(context.l10n.avoidAmbiguousInfo),
                   value: _options.avoidAmbiguous,
                   onChanged: (v) =>
                       _update(_options.copyWith(avoidAmbiguous: v)),

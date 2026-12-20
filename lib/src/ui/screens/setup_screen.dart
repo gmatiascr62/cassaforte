@@ -40,11 +40,11 @@ class _SetupScreenState extends State<SetupScreen> {
     setState(() => _error = null);
     if (!_formKey.currentState!.validate()) return;
     if (!_accepted) {
-      setState(() => _error = 'Debes confirmar que has leído el aviso.');
+      setState(() => _error = context.l10n.mustConfirmWarning);
       return;
     }
     if (!_termsAccepted) {
-      setState(() => _error = 'Debes aceptar los Términos de uso.');
+      setState(() => _error = context.l10n.mustAcceptTerms);
       return;
     }
     final scope = AppScope.read(context);
@@ -59,20 +59,18 @@ class _SetupScreenState extends State<SetupScreen> {
       // La aplicación pasó a segundo plano: la sesión queda bloqueada.
     } on VaultAlreadyExistsException {
       if (mounted) {
-        setState(() => _error = 'Ya existe una bóveda; no se ha sobrescrito.');
+        setState(() => _error = context.l10n.vaultAlreadyExists);
       }
     } catch (_) {
       if (mounted) {
-        setState(
-          () => _error = 'No se pudo crear la bóveda. Inténtalo de nuevo.',
-        );
+        setState(() => _error = context.l10n.createVaultFailed);
       }
     }
   }
 
   bool _checkTerms() {
     if (_termsAccepted) return true;
-    setState(() => _error = 'Primero aceptá los Términos de uso.');
+    setState(() => _error = context.l10n.acceptTermsFirst);
     return false;
   }
 
@@ -96,7 +94,7 @@ class _SetupScreenState extends State<SetupScreen> {
           }),
     controlAffinity: ListTileControlAffinity.leading,
     contentPadding: EdgeInsets.zero,
-    title: const Text('Leí y acepto los Términos de uso.'),
+    title: Text(context.l10n.termsCheckbox),
     subtitle: Align(
       alignment: Alignment.centerLeft,
       child: TextButton(
@@ -106,7 +104,7 @@ class _SetupScreenState extends State<SetupScreen> {
         ),
         onPressed: () => Navigator.of(context)
             .push(MaterialPageRoute<void>(builder: (_) => const TermsScreen())),
-        child: const Text('Leer los Términos de uso'),
+        child: Text(context.l10n.readTerms),
       ),
     ),
   );
@@ -121,15 +119,12 @@ class _SetupScreenState extends State<SetupScreen> {
     Icon(Icons.shield_outlined, size: 56, color: theme.colorScheme.primary),
     const SizedBox(height: 12),
     Text(
-      'Bienvenido a Keyden',
+      context.l10n.welcome,
       textAlign: TextAlign.center,
       style: theme.textTheme.headlineSmall,
     ),
     const SizedBox(height: 8),
-    const Text(
-      'Tus cuentas se guardan cifradas solo en este teléfono.',
-      textAlign: TextAlign.center,
-    ),
+    Text(context.l10n.welcomeSubtitle, textAlign: TextAlign.center),
     const SizedBox(height: 16),
     const RecoveryWarning(),
     const SizedBox(height: 8),
@@ -143,18 +138,17 @@ class _SetupScreenState extends State<SetupScreen> {
               if (_checkTerms()) setState(() => _creating = true);
             },
       icon: const Icon(Icons.add_moderator_outlined),
-      label: const Text('Crear bóveda nueva'),
+      label: Text(context.l10n.createNewVault),
     ),
     const SizedBox(height: 12),
     OutlinedButton.icon(
       onPressed: busy ? null : _recover,
       icon: const Icon(Icons.restore),
-      label: const Text('Recuperar mis contraseñas'),
+      label: Text(context.l10n.recoverPasswords),
     ),
     const SizedBox(height: 8),
     Text(
-      'Usá «Recuperar» si tenés una copia de seguridad en PDF (o impresa) '
-      'de otro teléfono.',
+      context.l10n.recoverHint,
       textAlign: TextAlign.center,
       style: theme.textTheme.bodySmall,
     ),
@@ -162,27 +156,27 @@ class _SetupScreenState extends State<SetupScreen> {
 
   /// Formulario de la contraseña maestra.
   List<Widget> _createForm(ThemeData theme, bool busy) => [
-    const Text(
-      'Elegí una contraseña maestra larga que puedas recordar; una frase de '
-      'varias palabras es una buena opción.',
-    ),
+    Text(context.l10n.chooseMasterPassword),
     const SizedBox(height: 16),
     SecureTextField(
       controller: _password,
-      label: 'Contraseña maestra',
+      label: context.l10n.masterPassword,
       obscure: !_visible,
       enabled: !busy,
       autofocus: true,
       textInputAction: TextInputAction.next,
-      helperText: 'Mínimo ${VaultSession.minMasterPasswordLength} caracteres.',
+      helperText: context.l10n.masterPasswordMin(
+        VaultSession.minMasterPasswordLength,
+      ),
       suffix: VisibilityToggle(
         visible: _visible,
         onChanged: (v) => setState(() => _visible = v),
       ),
       validator: (v) {
         if (v == null || v.length < VaultSession.minMasterPasswordLength) {
-          return 'Usa al menos '
-              '${VaultSession.minMasterPasswordLength} caracteres.';
+          return context.l10n.masterPasswordTooShort(
+            VaultSession.minMasterPasswordLength,
+          );
         }
         return null;
       },
@@ -190,12 +184,12 @@ class _SetupScreenState extends State<SetupScreen> {
     const SizedBox(height: 12),
     SecureTextField(
       controller: _confirm,
-      label: 'Repite la contraseña maestra',
+      label: context.l10n.repeatMasterPassword,
       obscure: !_visible,
       enabled: !busy,
       textInputAction: TextInputAction.done,
       validator: (v) =>
-          v != _password.text ? 'Las contraseñas no coinciden.' : null,
+          v != _password.text ? context.l10n.passwordsDontMatch : null,
     ),
     const SizedBox(height: 8),
     CheckboxListTile(
@@ -203,10 +197,7 @@ class _SetupScreenState extends State<SetupScreen> {
       onChanged: busy ? null : (v) => setState(() => _accepted = v ?? false),
       controlAffinity: ListTileControlAffinity.leading,
       contentPadding: EdgeInsets.zero,
-      title: const Text(
-        'Entiendo que si olvido la contraseña maestra o pierdo '
-        'los datos del móvil no podré recuperar la bóveda.',
-      ),
+      title: Text(context.l10n.understandNoRecovery),
     ),
     if (_error != null) _errorText(theme),
     const SizedBox(height: 16),
@@ -218,7 +209,9 @@ class _SetupScreenState extends State<SetupScreen> {
               child: CircularProgressIndicator(strokeWidth: 2),
             )
           : const Icon(Icons.lock_outline),
-      label: Text(busy ? 'Protegiendo la bóveda…' : 'Crear bóveda'),
+      label: Text(
+        busy ? context.l10n.protectingVault : context.l10n.createVault,
+      ),
     ),
   ];
 
@@ -233,7 +226,7 @@ class _SetupScreenState extends State<SetupScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(_creating ? 'Crear bóveda' : 'Keyden'),
+          title: Text(_creating ? context.l10n.createVault : 'Keyden'),
           leading: _creating
               ? BackButton(
                   onPressed: busy

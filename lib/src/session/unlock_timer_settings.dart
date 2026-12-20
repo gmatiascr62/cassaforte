@@ -54,8 +54,4 @@ class UnlockTimerSettings extends ChangeNotifier {
     _duration = duration;
     notifyListeners();
   }
-
-  /// «1 minuto», «5 minutos».
-  static String label(Duration d) =>
-      d.inMinutes == 1 ? '1 minuto' : '${d.inMinutes} minutos';
 }

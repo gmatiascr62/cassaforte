@@ -11,33 +11,21 @@ import '../widgets/common.dart';
 /// Exporta la copia de seguridad: aviso, contraseña maestra, PDF.
 Future<void> exportPdfBackup(BuildContext context) async {
   final scope = AppScope.read(context);
+  final l = context.l10n;
   final proceed = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
       icon: const Icon(Icons.picture_as_pdf_outlined),
-      title: const Text('Exportar copia de seguridad'),
-      content: const SingleChildScrollView(
-        child: Text(
-          'Se va a crear un PDF con códigos QR que contienen todas tus '
-          'cuentas, cifradas con tu contraseña maestra actual.\n\n'
-          '• Guardalo fuera del teléfono o imprimilo y conservalo en un '
-          'lugar seguro: si perdés el teléfono, es la única forma de '
-          'recuperar tus cuentas.\n'
-          '• Para restaurarlo vas a necesitar la contraseña maestra que '
-          'tenés hoy, aunque después la cambies.\n'
-          '• Nunca escribas la contraseña maestra en la misma hoja.\n'
-          '• La copia no se actualiza sola: volvé a exportarla cuando '
-          'agregues o cambies cuentas.',
-        ),
-      ),
+      title: Text(l.exportBackup),
+      content: SingleChildScrollView(child: Text(l.exportWarning)),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Cancelar'),
+          child: Text(l.cancel),
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(true),
-          child: const Text('Continuar'),
+          child: Text(l.continueLabel),
         ),
       ],
     ),
@@ -45,9 +33,9 @@ Future<void> exportPdfBackup(BuildContext context) async {
   if (proceed != true || !context.mounted) return;
   final password = await showPasswordPrompt(
     context,
-    title: 'Confirmá tu contraseña maestra',
-    message: 'La copia se cifra con esta contraseña.',
-    confirmLabel: 'Crear copia',
+    title: l.confirmMasterPassword,
+    message: l.backupEncryptedWith,
+    confirmLabel: l.createBackup,
   );
   if (password == null || !context.mounted) return;
 
@@ -55,14 +43,14 @@ Future<void> exportPdfBackup(BuildContext context) async {
     showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => const PopScope(
+      builder: (_) => PopScope(
         canPop: false,
         child: AlertDialog(
           content: Row(
             children: [
-              CircularProgressIndicator(),
-              SizedBox(width: 16),
-              Expanded(child: Text('Generando la copia cifrada…')),
+              const CircularProgressIndicator(),
+              const SizedBox(width: 16),
+              Expanded(child: Text(l.generatingBackup)),
             ],
           ),
         ),
@@ -76,17 +64,22 @@ Future<void> exportPdfBackup(BuildContext context) async {
   final PdfBackup backup;
   try {
     final entries = await scope.session.confirmMasterPassword(password);
-    backup = await scope.qrBackup.createPdf(entries, password);
+    backup = await scope.qrBackup.createPdf(
+      entries,
+      password,
+      pageHeader: l.pdfPageHeader,
+      fileNamePrefix: l.backupFilePrefix,
+    );
   } on WrongPasswordException {
     closeProgress();
-    if (context.mounted) showMessage(context, 'Contraseña incorrecta.');
+    if (context.mounted) showMessage(context, l.wrongPasswordShort);
     return;
   } on VaultLockedException {
     closeProgress();
     return;
   } catch (_) {
     closeProgress();
-    if (context.mounted) showMessage(context, 'No se pudo crear la copia.');
+    if (context.mounted) showMessage(context, l.backupFailed);
     return;
   }
   closeProgress();
@@ -112,9 +105,11 @@ class ExportResultScreen extends StatelessWidget {
           mimeType: 'application/pdf',
         ),
       );
-      if (saved && context.mounted) showMessage(context, 'PDF guardado.');
+      if (saved && context.mounted) {
+        showMessage(context, context.l10n.pdfSaved);
+      }
     } on BackupFileException {
-      if (context.mounted) showMessage(context, 'No se pudo guardar el PDF.');
+      if (context.mounted) showMessage(context, context.l10n.pdfSaveFailed);
     }
   }
 
@@ -126,7 +121,7 @@ class ExportResultScreen extends StatelessWidget {
     try {
       await scope.runExternal(() => action(scope.backupFiles));
     } on BackupFileException {
-      if (context.mounted) showMessage(context, 'No se pudo completar.');
+      if (context.mounted) showMessage(context, context.l10n.actionFailed);
     }
   }
 
@@ -134,7 +129,7 @@ class ExportResultScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Copia de seguridad')),
+      appBar: AppBar(title: Text(context.l10n.backupTitle)),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
@@ -150,35 +145,33 @@ class ExportResultScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Copia lista',
+                    context.l10n.backupReady,
                     textAlign: TextAlign.center,
                     style: theme.textTheme.headlineSmall,
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    '${backup.codes} código(s) QR en ${backup.pages} '
-                    'hoja(s) · Copia ${backup.shortId}',
+                    context.l10n.backupSummary(
+                      backup.codes,
+                      backup.pages,
+                      backup.shortId,
+                    ),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 16),
                   Card(
                     elevation: 0,
                     color: theme.colorScheme.secondaryContainer,
-                    child: const Padding(
-                      padding: EdgeInsets.all(16),
-                      child: Text(
-                        'Guardá el PDF fuera del teléfono (en tu computadora, '
-                        'un pendrive o la nube) o imprimilo. Sin esta copia y '
-                        'sin tu contraseña maestra no vas a poder recuperar '
-                        'tus cuentas en otro teléfono.',
-                      ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(context.l10n.backupKeepSafe),
                     ),
                   ),
                   const SizedBox(height: 24),
                   FilledButton.icon(
                     onPressed: () => _save(context),
                     icon: const Icon(Icons.save_alt),
-                    label: const Text('Guardar PDF'),
+                    label: Text(context.l10n.savePdf),
                   ),
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
@@ -187,7 +180,7 @@ class ExportResultScreen extends StatelessWidget {
                       (f) => f.print(backup.fileName, backup.pdf),
                     ),
                     icon: const Icon(Icons.print_outlined),
-                    label: const Text('Imprimir'),
+                    label: Text(context.l10n.print),
                   ),
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
@@ -196,12 +189,12 @@ class ExportResultScreen extends StatelessWidget {
                       (f) => f.share(backup.fileName, backup.pdf),
                     ),
                     icon: const Icon(Icons.share_outlined),
-                    label: const Text('Compartir'),
+                    label: Text(context.l10n.share),
                   ),
                   const SizedBox(height: 24),
                   TextButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('Listo'),
+                    child: Text(context.l10n.done),
                   ),
                 ],
               ),

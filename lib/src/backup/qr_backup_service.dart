@@ -19,6 +19,7 @@ class PdfBackup {
     required this.codes,
     required this.pages,
     required this.codeTexts,
+    this.fileNamePrefix = 'keyden-copia',
   });
 
   /// El PDF (contiene solo datos cifrados).
@@ -34,7 +35,10 @@ class PdfBackup {
 
   String get shortId => '${copyId.substring(0, 4)}-${copyId.substring(4, 8)}';
 
-  String get fileName => 'keyden-copia-$shortId.pdf';
+  /// Comienzo del nombre del archivo, en el idioma de la app.
+  final String fileNamePrefix;
+
+  String get fileName => '$fileNamePrefix-$shortId.pdf';
 }
 
 /// Convierte cada hoja de un PDF en una imagen en escala de grises.
@@ -93,20 +97,31 @@ class QrBackupService {
   final Future<List<String>> Function(Uint8List payload) _encodeCodes;
 
   /// Cifra las cuentas con la contraseña maestra y genera el PDF.
+  /// [pageHeader] y [fileNamePrefix] van en el idioma de la app; el
+  /// contenido de los QR es el mismo en cualquier idioma.
   Future<PdfBackup> createPdf(
     List<VaultEntry> entries,
-    String masterPassword,
-  ) async {
+    String masterPassword, {
+    PdfPageHeader? pageHeader,
+    String fileNamePrefix = 'keyden-copia',
+  }) async {
     final payload = await cipher.seal(entries, masterPassword);
     final codes = await _encodeCodes(payload);
     final copyId = QrChunk.hexId(QrChunk.copyIdOf(payload));
-    final pdf = await buildBackupPdf(codes: codes, copyId: copyId);
+    final pdf = pageHeader == null
+        ? await buildBackupPdf(codes: codes, copyId: copyId)
+        : await buildBackupPdf(
+            codes: codes,
+            copyId: copyId,
+            pageHeader: pageHeader,
+          );
     return PdfBackup(
       pdf: pdf,
       copyId: copyId,
       codes: codes.length,
       pages: QrPageLayout.pageCount(codes.length),
       codeTexts: codes,
+      fileNamePrefix: fileNamePrefix,
     );
   }
 
@@ -128,7 +143,7 @@ class QrBackupService {
     void Function(int page, int codesFound)? onProgress,
   }) async {
     if (!looksLikePdf(pdf) || pdf.length > maxPdfBytes) {
-      throw const BackupFormatException('El archivo no es un PDF válido');
+      throw const BackupFormatException(BackupError.notPdf);
     }
     var pages = 0;
     var found = 0;
@@ -160,16 +175,14 @@ class QrBackupService {
     } on BackupFormatException {
       rethrow;
     } catch (_) {
-      throw const BackupFormatException('No se pudo leer el PDF');
+      throw const BackupFormatException(BackupError.pdfUnreadable);
     }
     if (pages == 0) {
-      throw const BackupFormatException('El PDF no tiene páginas');
+      throw const BackupFormatException(BackupError.pdfNoPages);
     }
     if (found == 0) {
       throw BackupFormatException(
-        foreign > 0
-            ? 'Los códigos del PDF no son de esta copia o están dañados'
-            : 'El PDF no contiene códigos de una copia de Keyden',
+        foreign > 0 ? BackupError.pdfForeignCodes : BackupError.pdfNoCodes,
       );
     }
   }
